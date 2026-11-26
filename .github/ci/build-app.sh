@@ -1,0 +1,70 @@
+#!/bin/bash
+# Build SlicerAstroApp (Release superbuild: 3D Slicer, its dependencies and the
+# bundled extensions), package it and run the smoke test of the package.
+#
+#   build-app.sh <SlicerAstroApp source dir> <work dir>
+#
+# Environment:
+#   Qt6_DIR             Qt 6 CMake directory (required)
+#   JOBS                parallel jobs (default: number of processors)
+#   BUILD_TIME_LIMIT    time limit of the build in minutes (default: none): the
+#                       script stops (exit code 124) and the compiler cache keeps
+#                       what was built for the next run
+#   CMAKE_GENERATOR     e.g. Ninja (default: the CMake default)
+#   EXTRA_CMAKE_ARGS    more arguments of the configuration (e.g. macOS target)
+#   SMOKE_TEST          OFF: no smoke test of the package
+#
+# ccache is used if installed (CCACHE_DIR, CCACHE_MAXSIZE).
+set -euo pipefail
+
+SOURCE=$(cd "$1" && pwd)
+WORK=$(mkdir -p "$2" && cd "$2" && pwd)
+JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
+if [ -z "${Qt6_DIR:-}" ]; then
+  echo "Qt6_DIR must be set" >&2
+  exit 1
+fi
+notice() { [ -n "${GITHUB_ACTIONS:-}" ] && echo "::notice title=$1::$2" || echo "== $1: $2"; }
+
+if command -v ccache > /dev/null; then
+  export CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache
+  export CCACHE_BASEDIR="$WORK" CCACHE_COMPRESS=1 CCACHE_SLOPPINESS=time_macros,include_file_mtime
+  ccache --zero-stats > /dev/null
+fi
+
+BUILD="$WORK/build"
+start=$SECONDS
+# shellcheck disable=SC2086
+cmake -S "$SOURCE" -B "$BUILD" \
+  -DCMAKE_BUILD_TYPE:STRING=Release \
+  -DQt6_DIR:PATH="$Qt6_DIR" \
+  -DBUILD_TESTING:BOOL=OFF \
+  ${EXTRA_CMAKE_ARGS:-}
+
+if [ -n "${BUILD_TIME_LIMIT:-}" ]; then
+  # GNU timeout (Homebrew coreutils on macOS: gtimeout)
+  TIMEOUT=$(command -v gtimeout || command -v timeout)
+  "$TIMEOUT" --signal=TERM "${BUILD_TIME_LIMIT}m" cmake --build "$BUILD" --config Release -j "$JOBS" || {
+    status=$?
+    [ $status -eq 124 ] && echo "== build stopped at the time limit (${BUILD_TIME_LIMIT} min): run again"
+    exit $status
+  }
+else
+  cmake --build "$BUILD" --config Release -j "$JOBS"
+fi
+notice "SlicerAstroApp" "built in $(( (SECONDS - start) / 60 )) min"
+if command -v ccache > /dev/null; then
+  notice "ccache" "$(ccache --print-stats 2>/dev/null | grep -E '^(direct_cache_hit|preprocessed_cache_hit|cache_miss|cache_size_kibibyte)' | tr '\t\n' '= ')"
+fi
+
+# package (tar.gz on Linux, NSIS installer on Windows, DMG on macOS)
+cmake --build "$BUILD/Slicer-build" --config Release --target package
+mkdir -p "$WORK/packages"
+find "$BUILD/Slicer-build" -maxdepth 1 -type f \( -name 'SlicerAstro-*.tar.gz' -o -name 'SlicerAstro-*.exe' -o -name 'SlicerAstro-*.dmg' \) \
+  -exec cp {} "$WORK/packages/" \;
+ls -l "$WORK/packages"
+notice "Package" "$(ls "$WORK/packages" | tr '\n' ' ')"
+
+if [ "${SMOKE_TEST:-ON}" != "OFF" ]; then
+  "$SOURCE/.github/ci/smoke-test.sh" "$WORK/packages" "$WORK/smoke"
+fi

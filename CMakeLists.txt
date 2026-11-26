@@ -1,19 +1,24 @@
-cmake_minimum_required(VERSION 3.13.4)
+cmake_minimum_required(VERSION 3.20.6)
 
-# Enable C++11
+# C++17 (as 3D Slicer)
 if(NOT DEFINED CMAKE_CXX_STANDARD)
-  set(CMAKE_CXX_STANDARD 11)
+  set(CMAKE_CXX_STANDARD 17)
 endif()
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Slicer sources
+set(EP_GIT_PROTOCOL "https")
+
+#-----------------------------------------------------------------------------
+# 3D Slicer sources: the slicerastro-app branch of Punzo/Slicer (upstream main
+# and the Markups measurement panel, Slicer PR #6662). For development, a local
+# checkout: -Dslicersources_SOURCE_DIR:PATH=/path/to/Slicer
 include(FetchContent)
 if(NOT DEFINED slicersources_SOURCE_DIR)
   # Download Slicer sources and set variables slicersources_SOURCE_DIR and slicersources_BINARY_DIR
   FetchContent_Populate(slicersources
-    GIT_REPOSITORY git://github.com/Slicer/Slicer
-    GIT_TAG        79cb98d290717b75f8f16c191b0b101beeb8ab35
+    GIT_REPOSITORY ${EP_GIT_PROTOCOL}://github.com/Punzo/Slicer
+    GIT_TAG        e385f6278d0011084f9f4827de09ae503705da65 # slicerastro-app
     GIT_PROGRESS   1
     )
 else()
@@ -24,29 +29,39 @@ endif()
 set(CMAKE_MODULE_PATH ${slicersources_SOURCE_DIR}/CMake ${CMAKE_MODULE_PATH})
 include(SlicerInitializeOSXVariables)
 
-project(SlicerAstro)
+project(SlicerAstroApp)
 
-# Configure Application
+#-----------------------------------------------------------------------------
+# Application
 set(Slicer_APPLICATIONS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Applications)
 set(Slicer_MAIN_PROJECT "SlicerAstroApp")
 
-# Set organization
+# Organization (folder of the application settings)
 set(Slicer_ORGANIZATION_DOMAIN "www.astro.rug.nl")
 set(Slicer_ORGANIZATION_NAME   "KapteynAstronomicalInstitute")
 
-# Default home and favorite modules
-set(Slicer_DEFAULT_HOME_MODULE "AstroWelcome")
-set(Slicer_DEFAULT_FAVORITE_MODULES "AstroWelcome, AstroSampleData, SlicerAstroDataProbe, AstroVolume, AstroSmoothing, AstroMasking, AstroProfiles, AstroMomentMaps, AstroPVSlice, AstroPVDiagram, AstroModeling, AstroReproject")
+# Home module: the AstroWorkbench of SlicerAstro (the application opens on it)
+set(Slicer_DEFAULT_HOME_MODULE "AstroWorkbench")
+set(Slicer_DEFAULT_FAVORITE_MODULES "AstroWorkbench, AstroVolume, AstroSmoothing, AstroMasking, AstroMomentMaps, AstroProfiles, AstroPVSlice, AstroPVDiagram, AstroModeling, AstroReproject, AstroStatistics")
 
-# Configure SuperBuild
+#-----------------------------------------------------------------------------
+# SuperBuild
 set(SUPERBUILD_TOPLEVEL_PROJECT Slicer)
 set(EXTERNAL_PROJECT_ADDITIONAL_DIR "${CMAKE_CURRENT_SOURCE_DIR}/SuperBuild")
 include(ExternalProjectDependency)
 
-# Additional Slicer dependencies looked up in EXTERNAL_PROJECT_ADDITIONAL_DIR
+# Additional Slicer dependencies looked up in EXTERNAL_PROJECT_ADDITIONAL_DIR:
+# the Python packages of SlicerAstro (astropy, pyvo, astroquery, ...) installed
+# in the Python of the application, so that they are in its packages (offline)
 set(Slicer_ADDITIONAL_DEPENDENCIES
+  python-astro-requirements
   )
 
+# Qt modules (Svg is required by 3D Slicer too; SVG icons of the SlicerAstro
+# theme)
+set(Slicer_ADDITIONAL_REQUIRED_QT_MODULES
+  Svg
+  )
 
 if(NOT CMAKE_CONFIGURATION_TYPES)
   set(Slicer_DEFAULT_BUILD_TYPE "Release")
@@ -54,57 +69,61 @@ endif()
 include(SlicerInitializeBuildType)
 include(SlicerInitializeReleaseType)
 
+# Application bundle identifier for macOS
+if(APPLE)
+  set(Slicer_MACOSX_BUNDLE_GUI_IDENTIFIER "nl.rug.astro.slicerastro")
+endif()
+
 # Installation folder and admin account requirement for Windows
 if(WIN32)
   # Note: To avoid escaping issue, make sure to use forward slash when setting
   #       "Slicer_CPACK_NSIS_INSTALL_ROOT". It is replaced by "\\\\" in SlicerCPack.
-  set(Slicer_CPACK_NSIS_INSTALL_REQUIRES_ADMIN_ACCOUNT ON)
+  set(Slicer_CPACK_NSIS_INSTALL_REQUIRES_ADMIN_ACCOUNT OFF)
   if(Slicer_CPACK_NSIS_INSTALL_REQUIRES_ADMIN_ACCOUNT)
-    # User has administrative privileges, therefore we can install to shared folder
-    # "C:\Program Files" or "C:\Program Files (x86)".
     if(CMAKE_CL_64)
       set(Slicer_CPACK_NSIS_INSTALL_ROOT "$PROGRAMFILES64")
     else()
       set(Slicer_CPACK_NSIS_INSTALL_ROOT "$PROGRAMFILES")
     endif()
   else()
-    # We do not require administrative privileges, therefore we install to user folder
+    # No administrative privileges: installed in the folder of the user
     # "C:\Users\<username>\AppData\Local".
     set(Slicer_CPACK_NSIS_INSTALL_ROOT "$LOCALAPPDATA/${Slicer_ORGANIZATION_NAME}")
   endif()
 endif()
 
-
-# Slicer options
+#-----------------------------------------------------------------------------
+# Slicer options: what SlicerAstro uses (the same as its CI builds)
 option(BUILD_TESTING                            "Build application test suite"                        ON)
+option(Slicer_BUILD_APPLICATIONUPDATE_SUPPORT   "Build application update support"                    OFF)
 option(Slicer_BUILD_DOCUMENTATION               "Build documentation (Doxygen, sphinx, ...)"          OFF)
 if(WIN32)
-  option(Slicer_BUILD_WIN32_CONSOLE             "Build application executable as a console app"       OFF)
+  option(Slicer_BUILD_WIN32_CONSOLE_LAUNCHER    "Build ${PROJECT_NAME} launcher executable as a console app on windows (displays console at application start)" OFF)
+  option(Slicer_BUILD_WIN32_CONSOLE             "Build application executable as a console app (allows capturing and piping console output)" OFF)
 endif()
 
 option(Slicer_BUILD_CLI                         "Build application with CLI modules"                  OFF)
-option(Slicer_BUILD_CLI_SUPPORT                 "Build application with CLI modules support"          ON)
+option(Slicer_BUILD_LEGACY_CLI                  "Build application with legacy CLI modules"           OFF)
 option(Slicer_BUILD_DICOM_SUPPORT               "Build application with DICOM support"                OFF)
 option(Slicer_BUILD_DIFFUSION_SUPPORT           "Build application with Diffusion support"            OFF)
 option(Slicer_BUILD_EXTENSIONMANAGER_SUPPORT    "Build application with ExtensionManager support"     OFF)
+option(Slicer_BUILD_MULTIMEDIA_SUPPORT          "Build application with Qt Multimedia support"        OFF)
 option(Slicer_BUILD_MULTIVOLUME_SUPPORT         "Build application with MultiVolume support"          OFF)
 option(Slicer_BUILD_PARAMETERSERIALIZER_SUPPORT "Build application with parameter serializer support" OFF)
+# ON: the Python modules load their .ui files with the designer plugins of the
+# CTK and Slicer widgets (without them ctkCollapsibleButton is a plain QWidget)
+option(Slicer_BUILD_QT_DESIGNER_PLUGINS         "Build Qt designer plugins"                           ON)
+option(Slicer_BUILD_USAGE_LOGGING_SUPPORT       "Build application with usage logging support"        OFF)
 option(Slicer_BUILD_WEBENGINE_SUPPORT           "Build application with Qt WebEngine support"         OFF)
 option(Slicer_USE_PYTHONQT                      "Build application with Python support"               ON)
-option(Slicer_USE_PYTHONQT_WITH_TCL             "Build application with Python Tcl adapter layer"     OFF)
 option(Slicer_USE_QtTesting                     "Build application with QtTesting support"            OFF)
 option(Slicer_USE_SimpleITK                     "Build application with SimpleITK support"            OFF)
 
-set(Slicer_VTK_SMP_IMPLEMENTATION_TYPE "Sequential" CACHE STRING "" FORCE)
-
 option(Slicer_BUILD_BRAINSTOOLS                 "Build application with BRAINSTools module"           OFF)
 option(Slicer_BUILD_DataStore                   "Build application with DataStore module"             OFF)
-option(Slicer_BUILD_CompareVolumes              "Build application with ChangeTrackerPy module"       OFF)
+option(Slicer_BUILD_CompareVolumes              "Build application with CompareVolumes module"        OFF)
 option(Slicer_BUILD_LandmarkRegistration        "Build application with LandmarkRegistration module"  OFF)
-
-# Addition Slicer dependencies
-set(Slicer_ADDITIONAL_DEPENDENCIES
-  )
+option(Slicer_BUILD_SurfaceToolbox              "Build application with SurfaceToolbox module"        OFF)
 
 # Enable Slicer built-in modules
 set(Slicer_CLIMODULES_ENABLED
@@ -114,46 +133,121 @@ set(Slicer_QTLOADABLEMODULES_ENABLED
 set(Slicer_QTSCRIPTEDMODULES_ENABLED
   )
 
-# Disable Slicer built-in modules
+# Disable Slicer built-in modules: medical content, modules SlicerAstro
+# replaces (SlicerAstroWelcome replaces the Welcome module), and CropVolume
+# (it needs the ResampleScalarVectorDWIVolume CLI; the CLI modules are not built)
 set(Slicer_CLIMODULES_DISABLED
-  ResampleDTIVolume
-  ResampleScalarVectorDWIVolume
   )
 set(Slicer_QTLOADABLEMODULES_DISABLED
   CropVolume
-  SampleData
   SceneViews
-  Sequences
   SlicerWelcome
   )
 set(Slicer_QTSCRIPTEDMODULES_DISABLED
   CropVolumeSequence
-  Editor
-  EditorLib
+  DMRIInstall
   Endoscopy
   LabelStatistics
   PerformanceTests
-  SampleData
-  SegmentStatistics
   VectorToScalarVolume
-  NeurosurgicalPlanningTutorialMarkupsSelfTest
   )
 
 #-----------------------------------------------------------------------------
-# SlicerAstro extension
-set(SlicerAstro_BUILD_TESTING ON)
+# Bundled extensions: SlicerVirtualReality (immersive view; the UI to start it
+# comes later), then SlicerAstro. Each one is fetched at a pinned commit, or
+# taken from a local checkout: -D<name>_SOURCE_DIR:PATH=/path/to/<name>
+set(SlicerAstro_BUILD_TESTING ${BUILD_TESTING})
 mark_as_superbuild(SlicerAstro_BUILD_TESTING:BOOL)
 
-set(extension_name "SlicerAstro")
-set(${extension_name}_SOURCE_DIR "${CMAKE_BINARY_DIR}/${extension_name}")
-FetchContent_Populate(${extension_name}
-  SOURCE_DIR	 ${${extension_name}_SOURCE_DIR}
-  GIT_REPOSITORY ${EP_GIT_PROTOCOL}://github.com/Punzo/${extension_name}
-  GIT_TAG	 9936b70e63dcf17b299438ee518e754d5a18e94a
-  GIT_PROGRESS	 1
-  QUIET
-  )
-list(APPEND Slicer_EXTENSION_SOURCE_DIRS ${${extension_name}_SOURCE_DIR})
+macro(slicerastroapp_add_extension name repository tag)
+  if(NOT DEFINED ${name}_SOURCE_DIR)
+    set(${name}_SOURCE_DIR "${CMAKE_BINARY_DIR}/${name}")
+    FetchContent_Populate(${name}
+      SOURCE_DIR     ${${name}_SOURCE_DIR}
+      GIT_REPOSITORY ${EP_GIT_PROTOCOL}://github.com/${repository}.git
+      GIT_TAG        ${tag}
+      GIT_PROGRESS   1
+      QUIET
+      )
+  endif()
+  message(STATUS "Remote - ${name} [${${name}_SOURCE_DIR}]")
+  list(APPEND Slicer_EXTENSION_SOURCE_DIRS ${${name}_SOURCE_DIR})
+endmacro()
+
+if(NOT APPLE)
+  # (no virtual reality on macOS: neither OpenVR nor OpenXR)
+  slicerastroapp_add_extension(SlicerVirtualReality
+    KitwareMedical/SlicerVirtualReality c9179edf7474f899d010c9c76d937e72fe064201)
+  # the VTK modules of virtual reality are built in the VTK of 3D Slicer
+  # (SlicerVirtualReality bundled in an application)
+  set(SlicerVirtualReality_HAS_OPENVR_SUPPORT ON)
+  set(SlicerVirtualReality_HAS_OPENXR_SUPPORT ON)
+  if(WIN32)
+    set(SlicerVirtualReality_HAS_OPENXRREMOTING_SUPPORT ON)
+  else()
+    set(SlicerVirtualReality_HAS_OPENXRREMOTING_SUPPORT OFF)
+  endif()
+  foreach(varname IN ITEMS OPENVR OPENXR OPENXRREMOTING)
+    mark_as_superbuild(SlicerVirtualReality_HAS_${varname}_SUPPORT:BOOL)
+  endforeach()
+  include(${SlicerVirtualReality_SOURCE_DIR}/SuperBuildPrerequisites.cmake)
+  # VTK depends on both SDKs (SuperBuildPrerequisites.cmake calls
+  # ExternalProject_Add_Dependencies once per SDK, and each call replaces the
+  # previous one: VTK would not depend on OpenVR)
+  ExternalProject_Add_Dependencies(VTK DEPENDS OpenVR OpenXR-SDK)
+  # the SDKs for the VTK modules of virtual reality (OpenVR and OpenXR-SDK
+  # pass them only to the inner build of 3D Slicer)
+  mark_as_superbuild(
+    VARS
+      OpenVR_INCLUDE_DIR:PATH
+      OpenVR_LIBRARY:FILEPATH
+      OpenXR_DIR:PATH
+    PROJECTS
+      VTK
+    )
+  # the modules of SlicerVirtualReality look for the packages vtkRenderingVR,
+  # vtkRenderingOpenVR and vtkRenderingOpenXR, and its packaging installs them
+  # and vtkRenderingVRModels as projects (separate builds of its standalone
+  # superbuild); bundled, they are modules of the VTK of 3D Slicer: a small
+  # build tree with package configurations that use the VTK targets
+  # (VTK::RenderingVR, ...), and nothing to install (installed with VTK)
+  set(modules RenderingVR RenderingOpenVR RenderingOpenXR RenderingVRModels)
+  set(configs_dir ${CMAKE_BINARY_DIR}/SlicerVirtualReality-vtk-configs)
+  function(slicerastroapp_configure_vtk_configs binary_dir)
+    set(args -G ${CMAKE_GENERATOR})
+    if(CMAKE_GENERATOR_PLATFORM)
+      list(APPEND args -A ${CMAKE_GENERATOR_PLATFORM})
+    endif()
+    if(CMAKE_MAKE_PROGRAM)
+      list(APPEND args -DCMAKE_MAKE_PROGRAM:FILEPATH=${CMAKE_MAKE_PROGRAM})
+    endif()
+    execute_process(
+      COMMAND ${CMAKE_COMMAND} ${args} ${ARGN}
+        -S ${CMAKE_CURRENT_SOURCE_DIR}/SuperBuild/SlicerVirtualReality-vtk-configs -B ${binary_dir}
+      RESULT_VARIABLE result
+      OUTPUT_QUIET
+      )
+    if(NOT result EQUAL 0)
+      message(FATAL_ERROR "Configuring ${binary_dir} failed: ${result}")
+    endif()
+  endfunction()
+  slicerastroapp_configure_vtk_configs(${configs_dir} "-DMODULES:STRING=${modules}")
+  # SlicerVirtualReality packages one more project, a cmake_install.cmake it
+  # writes in the inner build of 3D Slicer (the OpenXR action files of VTK
+  # removed from the package), with no build tree for the preinstall step of
+  # CPack: the same small build tree there, configured once (its
+  # cmake_install.cmake is then the one of SlicerVirtualReality)
+  set(cleanup_dir ${CMAKE_BINARY_DIR}/Slicer-build/vtkRenderingOpenXR-manifest-cleanup)
+  if(NOT EXISTS ${cleanup_dir}/CMakeCache.txt)
+    slicerastroapp_configure_vtk_configs(${cleanup_dir})
+  endif()
+  foreach(module IN LISTS modules)
+    set(vtk${module}_DIR ${configs_dir})
+    mark_as_superbuild(VARS vtk${module}_DIR:PATH)
+  endforeach()
+endif()
+slicerastroapp_add_extension(SlicerAstro
+  Punzo/SlicerAstro e392ac9fae066be2e31d292b366f0f8bf304d7ac) # update-slicer-5.13
 
 #-----------------------------------------------------------------------------
 # Add Slicer sources

@@ -1,165 +1,143 @@
-// SlicerAstro includes
+/*==============================================================================
+
+  Copyright (c) Kapteyn Astronomical Institute
+  University of Groningen, Groningen, Netherlands. All Rights Reserved.
+
+  See LICENSE for details.
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  Based on the SlicerCustomAppTemplate (Kitware, Inc.).
+
+==============================================================================*/
+
+// SlicerAstroApp includes
 #include "qSlicerAstroAppMainWindow.h"
+#include "qSlicerAstroAppSplashScreen.h"
 #include "Widgets/qAppStyle.h"
 
-// Qt includes
-#include <QAction>
-#include <QSettings>
-
-// CTK includes
-#include <ctkAxesWidget.h>
-#include <ctkCollapsibleButton.h>
-
-// VTK includes
-#include <vtkCollection.h>
-
 // Slicer includes
-#include <qMRMLThreeDWidget.h>
-#include <qMRMLThreeDViewControllerWidget.h>
-#include <qSlicerAbstractCoreModule.h>
-#include <qSlicerAbstractModuleRepresentation.h>
-#include <qSlicerApplicationHelper.h>
-#include <qSlicerLayoutManager.h>
-#include <qSlicerModuleManager.h>
-#include <qSlicerModulePanel.h>
+#include "qSlicerApplication.h"
+#include "qSlicerApplicationHelper.h"
+#include "qSlicerCommandOptions.h"
+#include "qSlicerModuleManager.h"
+#include "vtkSlicerConfigure.h" // For Slicer_MAIN_PROJECT_APPLICATION_NAME
+#include "vtkSlicerVersionConfigure.h" // For Slicer_MAIN_PROJECT_VERSION_FULL
 
-// MRML includes
-#include <vtkMRMLLayoutNode.h>
-#include <vtkMRMLModelNode.h>
-#include <vtkMRMLScene.h>
-#include <vtkMRMLSliceNode.h>
-#include <vtkMRMLViewNode.h>
+// Qt includes
+#include <QByteArray>
+#include <QSplashScreen>
 
-// Logic includes
-#include <vtkMRMLLayoutLogic.h>
+// STD includes
+#include <cstring>
+#include <iostream>
+#include <vector>
 
 namespace
 {
+
+//----------------------------------------------------------------------------
+// Qt messages of no use to the users (Qt 6 on Wayland: the text input
+// protocol warns for every focused widget), added to the user's rules
+void AddLoggingRules()
+{
+  QByteArray rules = qgetenv("QT_LOGGING_RULES");
+  if (!rules.isEmpty())
+    {
+    rules += ";";
+    }
+  rules += "qt.qpa.wayland.textinput.warning=false";
+  qputenv("QT_LOGGING_RULES", rules);
+}
+
+//----------------------------------------------------------------------------
+bool HasArgument(int argc, char* argv[], const char* argument)
+{
+  for (int index = 1; index < argc; index++)
+    {
+    if (!strcmp(argv[index], argument))
+      {
+      return true;
+      }
+    }
+  return false;
+}
 
 //----------------------------------------------------------------------------
 int SlicerAppMain(int argc, char* argv[])
 {
   typedef qSlicerAstroAppMainWindow SlicerMainWindowType;
 
+  AddLoggingRules();
+
   qSlicerApplicationHelper::preInitializeApplication(argv[0], new qAppStyle);
 
-  qSlicerApplication app(argc, argv);
+  // The splash screen of the application (version, loading message and
+  // progress bar) in place of the one of 3D Slicer: 3D Slicer is started
+  // without its splash screen.
+  const bool showSplashScreen = !HasArgument(argc, argv, "--no-splash") &&
+                                !HasArgument(argc, argv, "--no-main-window") &&
+                                !HasArgument(argc, argv, "--help") && !HasArgument(argc, argv, "--version") &&
+                                !HasArgument(argc, argv, "--version-full");
+  static char noSplashArgument[] = "--no-splash";
+  std::vector<char*> arguments(argv, argv + argc);
+  if (showSplashScreen)
+    {
+    arguments.push_back(noSplashArgument);
+    }
+  arguments.push_back(nullptr);
+  // the arguments outlive the application (QCoreApplication keeps them)
+  static int applicationArgc = 0;
+  applicationArgc = static_cast<int>(arguments.size()) - 1;
+
+  qSlicerApplication app(applicationArgc, arguments.data());
   if (app.returnCode() != -1)
     {
     return app.returnCode();
     }
 
-  QApplication::setStyle(new qAppStyle);
-
-  QScopedPointer<QSplashScreen> splashScreen;
-  QScopedPointer<SlicerMainWindowType> window;
-
-  qSlicerApplicationHelper::postInitializeApplication<SlicerMainWindowType>(
-        app, splashScreen, window);
-
-  if(!window.isNull())
+  QScopedPointer<qSlicerAstroAppSplashScreen> splashScreen;
+  if (showSplashScreen)
     {
-    QString windowTitle = QString("%1 %2").arg(Slicer_MAIN_PROJECT_APPLICATION_NAME).arg(Slicer_MAIN_PROJECT_VERSION_FULL);
+    splashScreen.reset(new qSlicerAstroAppSplashScreen(Slicer_MAIN_PROJECT_VERSION_FULL));
+    splashScreen->show();
+    splashScreen->setStep(qSlicerAstroAppSplashScreen::tr("Initializing"), 0.02);
+    splashScreen->observe(app.moduleManager()->factoryManager());
+    // a new-line character on the output hides the splash screen of the
+    // application launcher (as 3D Slicer does with its splash screen)
+    std::cout << std::endl;
+    }
+
+  QScopedPointer<SlicerMainWindowType> window;
+  // 3D Slicer's own splash screen (not created: --no-splash)
+  QScopedPointer<QSplashScreen> slicerSplashScreen;
+  const int status = qSlicerApplicationHelper::postInitializeApplication<SlicerMainWindowType>(
+        app, slicerSplashScreen, window);
+  if (status != EXIT_SUCCESS)
+    {
+    return status;
+    }
+
+  if (!splashScreen.isNull())
+    {
+    if (!window.isNull())
+      {
+      splashScreen->finish(window.data());
+      }
+    else
+      {
+      splashScreen->close();
+      }
+    }
+
+  if (!window.isNull())
+    {
+    QString windowTitle = QString("%1 %2").arg(Slicer_MAIN_PROJECT_APPLICATION_DISPLAY_NAME).arg(Slicer_MAIN_PROJECT_VERSION_FULL);
     window->setWindowTitle(windowTitle);
-
-    // Setup Sample Data module icon
-    if(!app.mrmlScene())
-      {
-      return 0;
-      }
-
-    // Open Help & acknowledgment
-    qSlicerModulePanel* modulePanel = window->findChild<qSlicerModulePanel*>("ModulePanel");
-    ctkCollapsibleButton* helpButton = modulePanel->findChild<ctkCollapsibleButton*>("HelpCollapsibleButton");
-    helpButton->setCollapsed(true);
-
-    qSlicerLayoutManager *layoutManager = qSlicerApplication::application()->layoutManager();
-
-    // Use Custom settings
-    bool axisLables3DVisibility = QSettings().value("Default3DView/AxisLabelsVisibility").toBool();
-    bool box3DVisibility = QSettings().value("Default3DView/BoxVisibility").toBool();
-    QString orientaionMarkerType3D = QSettings().value("Default3DView/OrientationMarkerType").toString();
-    QString orientaionMarkerSize3D = QSettings().value("Default3DView/OrientationMarkerSize").toString();
-    QString rulerType3D = QSettings().value("Default3DView/RulerType").toString();
-    bool UseDepthPeeling = QSettings().value("Default3DView/UseDepthPeeling").toBool();
-    bool UseOrthographicProjection = QSettings().value("Default3DView/UseOrthographicProjection").toBool();
-
-    vtkSmartPointer<vtkCollection> viewNodes = vtkSmartPointer<vtkCollection>::Take
-        (app.mrmlScene()->GetNodesByClass("vtkMRMLViewNode"));
-    for (int viewIndex = 0; viewIndex < viewNodes->GetNumberOfItems(); ++viewIndex)
-      {
-      vtkMRMLViewNode *viewNode =
-        vtkMRMLViewNode::SafeDownCast(viewNodes->GetItemAsObject(viewIndex));
-      if (!viewNode)
-        {
-        continue;
-        }
-
-      viewNode->SetOrientationMarkerSize(viewNode->GetOrientationMarkerSizeFromString(orientaionMarkerSize3D.toStdString().c_str()));
-      viewNode->SetOrientationMarkerType(viewNode->GetOrientationMarkerTypeFromString(orientaionMarkerType3D.toStdString().c_str()));
-      viewNode->SetRulerType(viewNode->GetRulerTypeFromString(rulerType3D.toStdString().c_str()));
-      viewNode->SetAxisLabelsVisible(axisLables3DVisibility);
-      viewNode->SetBoxVisible(box3DVisibility);
-      viewNode->SetUseDepthPeeling(UseDepthPeeling);
-      if (UseOrthographicProjection)
-        {
-        viewNode->SetRenderMode(vtkMRMLViewNode::Orthographic);
-        }
-      else
-        {
-        viewNode->SetRenderMode(vtkMRMLViewNode::Perspective);
-        }
-      }
-
-    vtkMRMLViewNode *viewNode =
-      vtkMRMLViewNode::SafeDownCast(app.mrmlScene()->GetDefaultNodeByClass("vtkMRMLViewNode"));
-    if (viewNode)
-      {
-      viewNode->SetOrientationMarkerSize(viewNode->GetOrientationMarkerSizeFromString(orientaionMarkerSize3D.toStdString().c_str()));
-      viewNode->SetOrientationMarkerType(viewNode->GetOrientationMarkerTypeFromString(orientaionMarkerType3D.toStdString().c_str()));
-      viewNode->SetRulerType(viewNode->GetRulerTypeFromString(rulerType3D.toStdString().c_str()));
-      viewNode->SetAxisLabelsVisible(axisLables3DVisibility);
-      viewNode->SetBoxVisible(box3DVisibility);
-      viewNode->SetUseDepthPeeling(UseDepthPeeling);
-      if (UseOrthographicProjection)
-        {
-        viewNode->SetRenderMode(vtkMRMLViewNode::Orthographic);
-        }
-      else
-        {
-        viewNode->SetRenderMode(vtkMRMLViewNode::Perspective);
-        }
-      }
-
-    QString orientaionMarkerSize2D = QSettings().value("DefaultSliceView/OrientationMarkerSize").toString();
-    QString orientaionMarkerType2D = QSettings().value("DefaultSliceView/OrientationMarkerType").toString();
-    QString rulerType2D = QSettings().value("DefaultSliceView/RulerType").toString();
-
-    vtkSmartPointer<vtkCollection> sliceNodes = vtkSmartPointer<vtkCollection>::Take
-        (app.mrmlScene()->GetNodesByClass("vtkMRMLSliceNode"));
-    for (int sliceIndex = 0; sliceIndex < sliceNodes->GetNumberOfItems(); ++sliceIndex)
-      {
-      vtkMRMLSliceNode *sliceNode =
-        vtkMRMLSliceNode::SafeDownCast(sliceNodes->GetItemAsObject(sliceIndex));
-      if (!sliceNode)
-        {
-        continue;
-        }
-      sliceNode->SetOrientationMarkerSize(sliceNode->GetOrientationMarkerSizeFromString(orientaionMarkerSize2D.toStdString().c_str()));
-      sliceNode->SetOrientationMarkerType(sliceNode->GetOrientationMarkerTypeFromString(orientaionMarkerType2D.toStdString().c_str()));
-      sliceNode->SetRulerType(sliceNode->GetRulerTypeFromString(rulerType2D.toStdString().c_str()));
-     }
-
-    vtkMRMLSliceNode *sliceNode =
-      vtkMRMLSliceNode::SafeDownCast(app.mrmlScene()->GetDefaultNodeByClass("vtkMRMLSliceNode"));
-    if (sliceNode)
-      {
-      sliceNode->SetOrientationMarkerSize(sliceNode->GetOrientationMarkerSizeFromString(orientaionMarkerSize2D.toStdString().c_str()));
-      sliceNode->SetOrientationMarkerType(sliceNode->GetOrientationMarkerTypeFromString(orientaionMarkerType2D.toStdString().c_str()));
-      sliceNode->SetRulerType(sliceNode->GetRulerTypeFromString(rulerType2D.toStdString().c_str()));
-      }
-
-    layoutManager->setLayout(vtkMRMLLayoutNode::SlicerLayoutConventionalWidescreenView);
     }
 
   return app.exec();

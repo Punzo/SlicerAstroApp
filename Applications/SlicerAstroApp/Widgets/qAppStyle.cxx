@@ -1,5 +1,19 @@
-/* Distributed under the OSI-approved BSD 3-Clause License.  See accompanying
-   file LICENSE.  */
+/*==============================================================================
+
+  Copyright (c) Kitware, Inc.
+
+  See http://www.slicer.org/copyright/copyright.txt for details.
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  This file was originally developed by Julien Finet, Kitware, Inc.
+  and was partially funded by NIH grant 3P41RR013218-12S1
+
+==============================================================================*/
 
 // Qt includes
 #include <QDebug>
@@ -8,34 +22,24 @@
 #include <QPainter>
 #include <QPalette>
 #include <QPushButton>
-#if (QT_VERSION < QT_VERSION_CHECK(5, 0, 0))
-#include <QCleanlooksStyle>
-#else
 #include <QStyleFactory>
-#endif
 #include <QStyleOption>
 #include <QToolBar>
 
 // CTK includes
 #include <ctkCollapsibleButton.h>
 
-// qMRML includes
+// SlicerAstro includes
 #include "qAppStyle.h"
 
 // --------------------------------------------------------------------------
-// qSlicerStyle methods
+// qAppStyle methods
 
 // --------------------------------------------------------------------------
 qAppStyle::qAppStyle()
 {
-#if (QT_VERSION < QT_VERSION_CHECK(5, 0, 0))
   // Slicer uses a QCleanlooksStyle as base style.
-  this->setBaseStyle(new QProxyStyle(new QCleanlooksStyle));
-#else
-  // Slicer uses fusion as base style.
   this->setBaseStyle(new QProxyStyle(QStyleFactory::create("fusion")));
-#endif
-
 }
 
 // --------------------------------------------------------------------------
@@ -64,11 +68,11 @@ QPalette qAppStyle::standardPalette()const
 
   palette.setColor(QPalette::Light, "#ffffff");
   palette.setColor(QPalette::Button, "#dedfe1");
-  palette.setColor(QPalette::Mid, "#a8ddef");
-  palette.setColor(QPalette::Dark, "#a8ddef");
-  palette.setColor(QPalette::Active, QPalette::ButtonText, "#a8ddef");
-  palette.setColor(QPalette::Inactive, QPalette::ButtonText, "#a8ddef");
-  palette.setColor(QPalette::Disabled, QPalette::ButtonText, "#005f9e");
+  palette.setColor(QPalette::Mid, "#005f9e");
+  palette.setColor(QPalette::Dark, "#005f9e");
+  palette.setColor(QPalette::Active, QPalette::ButtonText, "#005f9e");
+  palette.setColor(QPalette::Inactive, QPalette::ButtonText, "#005f9e");
+  palette.setColor(QPalette::Disabled, QPalette::ButtonText, "#003050");
   palette.setColor(QPalette::Shadow, "#002f4f");
 
   palette.setColor(QPalette::Highlight, "#009d49");
@@ -139,7 +143,8 @@ QPalette qAppStyle::tweakWidgetPalette(QPalette widgetPalette,
                                 disabledButtonColor.saturationF() * 0.8,
                                 disabledButtonColor.valueF() * 0.9);
     widgetPalette.setColor(QPalette::Disabled, QPalette::Button, disabledButtonColor);
-    QColor buttonTextColor = Qt::GlobalColor::black;
+    QColor buttonTextColor =
+      this->standardPalette().color(QPalette::Light);
     widgetPalette.setColor(QPalette::Active, QPalette::ButtonText, buttonTextColor);
     widgetPalette.setColor(QPalette::Inactive, QPalette::ButtonText, buttonTextColor);
     QColor disabledButtonTextColor = buttonTextColor.toHsv();
@@ -152,8 +157,10 @@ QPalette qAppStyle::tweakWidgetPalette(QPalette widgetPalette,
     {
     QColor highlightColor = this->standardPalette().color(QPalette::Dark);
     //QBrush highlightBrush = this->standardPalette().brush(QPalette::Dark);
-    QColor highlightTextColor = Qt::GlobalColor::black;
-    QBrush highlightTextBrush = Qt::GlobalColor::black;
+    QColor highlightTextColor =
+      this->standardPalette().color(QPalette::Light);
+    QBrush highlightTextBrush =
+      this->standardPalette().brush(QPalette::Light);
     QColor darkColor = this->standardPalette().color(QPalette::Highlight);
     QColor lightColor =
       this->standardPalette().color(QPalette::HighlightedText);

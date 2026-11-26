@@ -1,0 +1,16 @@
+<!DOCTYPE RCC><RCC version="1.0">
+  <!-- Configured by CMake: the fonts of the splash screen are the ones of the
+       SlicerAstro theme (sources of the extension) -->
+  <qresource>
+    <file alias="DefaultSettings.ini">@SlicerAstroApp_RESOURCES_DIR@/Settings/DefaultSettings.ini</file>
+    <file alias="Icons/Small/DesktopIcon.png">@SlicerAstroApp_RESOURCES_DIR@/Icons/Small/DesktopIcon.png</file>
+    <file alias="Icons/Medium/DesktopIcon.png">@SlicerAstroApp_RESOURCES_DIR@/Icons/Medium/DesktopIcon.png</file>
+    <file alias="Icons/Large/DesktopIcon.png">@SlicerAstroApp_RESOURCES_DIR@/Icons/Large/DesktopIcon.png</file>
+    <file alias="Icons/XLarge/DesktopIcon.png">@SlicerAstroApp_RESOURCES_DIR@/Icons/XLarge/DesktopIcon.png</file>
+    <file alias="Logo.png">@SlicerAstroApp_RESOURCES_DIR@/Images/Logo.png</file>
+    <file alias="SplashScreen.png">@SlicerAstroApp_RESOURCES_DIR@/Images/SplashScreen.png</file>
+    <file alias="Fonts/AtkinsonHyperlegibleNext-Regular.ttf">@SlicerAstroApp_FONTS_DIR@/AtkinsonHyperlegibleNext-Regular.ttf</file>
+    <file alias="Fonts/AtkinsonHyperlegibleMono-Medium.ttf">@SlicerAstroApp_FONTS_DIR@/AtkinsonHyperlegibleMono-Medium.ttf</file>
+    <file alias="Fonts/AtkinsonHyperlegibleMono-Regular.ttf">@SlicerAstroApp_FONTS_DIR@/AtkinsonHyperlegibleMono-Regular.ttf</file>
+  </qresource>
+</RCC>

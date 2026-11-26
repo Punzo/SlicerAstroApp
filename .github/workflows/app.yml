@@ -1,0 +1,245 @@
+# Build, package and smoke-test SlicerAstroApp on Linux, Windows and macOS;
+# on a v* tag, a draft GitHub release with the packages (published by hand).
+#
+# Each job builds 3D Slicer and its dependencies from source (a few hours the
+# first time on the 4 cores of a runner). The compiler cache (ccache, in the
+# GitHub cache) makes the next runs much faster: if a first run stops at the
+# time limit of the build, run the workflow again, it continues from the cache.
+#
+# The packages are not signed (README: how to open them).
+name: SlicerAstroApp
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, main, slicerastro-app-2.0]
+    tags: ["v*"]
+    paths-ignore: ["**.md"]
+  pull_request:
+    paths-ignore: ["**.md"]
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  QT_VERSION: "6.11.2"   # the Qt of the 3D Slicer factory
+  CCACHE_MAXSIZE: 5G
+  JOBS: 4
+  # stopped in time to save the compiler cache (job limit: 6 hours)
+  BUILD_TIME_LIMIT: 300
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      WORK: /mnt/work
+      # the build environment of the Linux packages of the 3D Slicer factory
+      # (AlmaLinux 8, GCC 14): packages that run on older Linux distributions
+      IMAGE: slicer/buildenv-qt6-almalinux8-gcc14:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo mkdir -p "$WORK/ccache" && sudo chown -R "$USER" "$WORK"
+          df -h / /mnt
+
+      - name: Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          modules: qt5compat qtscxml
+          dir: /mnt/work/qt
+          cache: true
+
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /mnt/work/ccache
+          key: ccache-linux-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-linux-
+
+      - name: Build and package (Kitware build environment)
+        run: |
+          set -o pipefail
+          docker pull -q "$IMAGE"
+          docker run --rm -v "$GITHUB_WORKSPACE:/src" -v "$WORK:$WORK" \
+            -e JOBS -e BUILD_TIME_LIMIT -e GITHUB_ACTIONS -e SMOKE_TEST=OFF \
+            -e Qt6_DIR="$QT_ROOT_DIR/lib/cmake/Qt6" \
+            -e CCACHE_DIR="$WORK/ccache" -e CCACHE_MAXSIZE \
+            "$IMAGE" bash -c '
+              dnf install -y -q epel-release > /dev/null && dnf install -y -q ccache > /dev/null || echo "no ccache"
+              /src/.github/ci/build-app.sh /src '"$WORK"'/app
+              status=$?
+              chmod -R a+rwX '"$WORK"'
+              exit $status' 2>&1 | tee "$WORK/build.log"
+
+      - name: Save the compiler cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /mnt/work/ccache
+          key: ccache-linux-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Smoke test of the package
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb libegl1 libopengl0 libglu1-mesa libxkbcommon-x11-0 libxcb-cursor0 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0 libxcb-xkb1
+          .github/ci/smoke-test.sh "$WORK/app/packages" "$WORK/smoke"
+
+      - name: Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlicerAstro-linux
+          path: /mnt/work/app/packages/
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 355
+    defaults:
+      run:
+        shell: bash
+    env:
+      # short paths: the superbuild of 3D Slicer exceeds the 260 characters
+      # of the Windows paths otherwise
+      WORK: C:/W
+      CCACHE_DIR: C:/W/ccache
+      CMAKE_GENERATOR: Ninja
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: S
+
+      - name: Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qt5compat qtscxml
+          dir: C:/Qt
+          cache: true
+
+      - name: Visual Studio environment
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Tools
+        run: choco install -y --no-progress ccache ninja
+
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@v4
+        with:
+          path: C:/W/ccache
+          key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-windows-
+
+      - name: Build, package and smoke test
+        run: |
+          set -o pipefail
+          Qt6_DIR="$QT_ROOT_DIR/lib/cmake/Qt6" S/.github/ci/build-app.sh S "$WORK/app" 2>&1 | tee "$WORK/build.log"
+
+      - name: Save the compiler cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: C:/W/ccache
+          key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlicerAstro-windows
+          path: C:/W/app/packages/
+          if-no-files-found: error
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 355
+    env:
+      WORK: /Users/runner/work-app
+      CCACHE_DIR: /Users/runner/work-app/ccache
+      CMAKE_GENERATOR: Ninja
+      EXTRA_CMAKE_ARGS: "-DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=13.0 -DCMAKE_OSX_ARCHITECTURES:STRING=${{ matrix.arch }}"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          modules: qt5compat qtscxml
+          cache: true
+
+      - name: Tools
+        run: brew install ccache ninja coreutils
+
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /Users/runner/work-app/ccache
+          key: ccache-macos-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-macos-${{ matrix.arch }}-
+
+      - name: Build, package and smoke test
+        run: |
+          set -o pipefail
+          mkdir -p "$WORK"
+          Qt6_DIR="$QT_ROOT_DIR/lib/cmake/Qt6" .github/ci/build-app.sh . "$WORK/app" 2>&1 | tee "$WORK/build.log"
+
+      - name: Save the compiler cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /Users/runner/work-app/ccache
+          key: ccache-macos-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlicerAstro-macos-${{ matrix.arch }}
+          path: /Users/runner/work-app/app/packages/
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l packages
+          gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" --draft \
+            --title "SlicerAstro ${GITHUB_REF_NAME#v}" \
+            --notes "SlicerAstro ${GITHUB_REF_NAME#v} for Linux, Windows and macOS (arm64 and x86_64). The packages are not signed: see the README to open them."
