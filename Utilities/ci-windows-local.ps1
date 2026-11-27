@@ -46,7 +46,7 @@ Write-Host "== Qt 6.11.3 (aqtinstall)"
 if (-not (Test-Path "C:\Qt\6.11.3\msvc2022_64\lib\cmake\Qt6")) {
   # (Qt 6.11 on Windows: the development version of aqtinstall, as the CI)
   python -m pip install -q "git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4"
-  python -m aqt install-qt windows desktop 6.11.3 win64_msvc2022_64 -m qt5compat qtscxml -O C:\Qt
+  python -m aqt install-qt windows desktop 6.11.3 win64_msvc2022_64 -m qt5compat qtscxml qtmultimedia -O C:\Qt
 }
 
 Write-Host "== clone $Branch"
