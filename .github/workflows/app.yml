@@ -57,7 +57,8 @@ jobs:
           sudo apt-get install -y -q build-essential ccache libxt-dev libssl-dev libcrypt-dev \
             libgl1-mesa-dev libglu1-mesa-dev libegl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev \
             libglib2.0-0 libdbus-1-3 libfontconfig1 libfreetype6 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
-            libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-util1 libxcb-xinerama0 libxcb-xkb1
+            libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-util1 libxcb-xinerama0 libxcb-xkb1 \
+            libpcre2-16-0 libxcb-randr0 libxcb-sync1 libxcb-xfixes0 libxcb-shm0 libsm6 libice6 libx11-xcb1 libxext6
           cmake --version | head -1
 
       - name: Qt
@@ -68,6 +69,9 @@ jobs:
           target: desktop
           arch: linux_gcc_64
           modules: qt5compat qtscxml
+          # Qt 6.11 on Windows: one repository per compiler (aqtinstall 3.3.0
+          # does not find it); the development version of aqtinstall
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
           dir: /mnt/work/qt
           cache: true
 
@@ -130,6 +134,9 @@ jobs:
           target: desktop
           arch: win64_msvc2022_64
           modules: qt5compat qtscxml
+          # Qt 6.11 on Windows: one repository per compiler (aqtinstall 3.3.0
+          # does not find it); the development version of aqtinstall
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
           dir: C:/Qt
           cache: true
 
@@ -180,7 +187,7 @@ jobs:
       WORK: /Users/runner/work-app
       CCACHE_DIR: /Users/runner/work-app/ccache
       CMAKE_GENERATOR: Ninja
-      EXTRA_CMAKE_ARGS: "-DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=13.0 -DCMAKE_OSX_ARCHITECTURES:STRING=${{ matrix.arch }}"
+      EXTRA_CMAKE_ARGS: "-DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=14.0 -DCMAKE_OSX_ARCHITECTURES:STRING=${{ matrix.arch }}"
     steps:
       - uses: actions/checkout@v4
 
@@ -192,6 +199,9 @@ jobs:
           target: desktop
           arch: clang_64
           modules: qt5compat qtscxml
+          # Qt 6.11 on Windows: one repository per compiler (aqtinstall 3.3.0
+          # does not find it); the development version of aqtinstall
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
           cache: true
 
       - name: Tools

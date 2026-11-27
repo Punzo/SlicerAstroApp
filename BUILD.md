@@ -52,7 +52,7 @@ make -j<number of cores>
 
 On Windows use the Visual Studio generator and build the Release
 configuration of `SlicerAstroApp.sln`. On macOS add
-`-DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=<minimum macOS version>`.
+`-DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=14.0` (the minimum of 3D Slicer).
 
 The application is `SlicerAstroApp-build/Slicer-build/SlicerAstro`.
 
