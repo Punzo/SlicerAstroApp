@@ -1,5 +1,6 @@
 # Build, package and smoke-test SlicerAstroApp on Linux, Windows and macOS;
-# on a v* tag, a draft GitHub release with the packages (published by hand).
+# on a v* tag, a GitHub release with the packages (a draft published by hand,
+# or published directly when the repository variable AUTO_RELEASE is true).
 #
 # Each job builds 3D Slicer and its dependencies from source (a few hours the
 # first time on the 4 cores of a runner). The compiler cache (ccache, in the
@@ -255,11 +256,19 @@ jobs:
           path: packages
           merge-multiple: true
 
-      - name: Draft release
+      # A draft (published by hand) until the repository variable
+      # AUTO_RELEASE is set to true (Settings > Secrets and variables >
+      # Actions > Variables): then the release is published directly.
+      - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
+          AUTO_RELEASE: ${{ vars.AUTO_RELEASE }}
         run: |
           ls -l packages
-          gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" --draft \
+          draft=--draft
+          if [ "$AUTO_RELEASE" = "true" ]; then
+            draft=
+          fi
+          gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" $draft \
             --title "SlicerAstro ${GITHUB_REF_NAME#v}" \
             --notes "SlicerAstro ${GITHUB_REF_NAME#v} for Linux, Windows and macOS (arm64 and x86_64). The packages are not signed: see the README to open them."

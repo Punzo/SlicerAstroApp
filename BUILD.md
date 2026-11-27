@@ -100,6 +100,17 @@ Check a package with a clean home folder (no settings of a previous run):
 it opens on the AstroWorkbench, the samples load, and
 `import astropy, pyvo, astroquery` works in the Python console.
 
+Release
+-------
+
+The CI (`.github/workflows/app.yml`) builds the 4 packages on every push.
+A tag `v<version>` (e.g. `git tag v2.0.0 && git push origin v2.0.0`) also
+makes a GitHub release with the packages, once all the platforms succeed:
+
+- a draft, to check and publish by hand on the releases page;
+- or published directly when the repository variable `AUTO_RELEASE` is
+  `true` (Settings > Secrets and variables > Actions > Variables).
+
 What the application adds to the extension
 ------------------------------------------
 
