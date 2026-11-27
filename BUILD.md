@@ -107,7 +107,9 @@ detects that it runs in the application. The application adds:
 
 - `Applications/SlicerAstroApp/Main.cxx`: the startup, with the splash screen
   of SlicerAstro (`qSlicerAstroAppSplashScreen`: version, loading message,
-  progress bar over the artwork `Resources/Images/SplashScreen.png`);
+  progress bar over the artwork `Resources/Images/SplashScreen.png`, made by
+  `Utilities/render_splash.py` in the application: a 3D rendering of the
+  sample WEIN069);
 - the main window (`qSlicerAstroAppMainWindow`: icon, About);
 - branding (`Resources/Icons`, `Resources/Images`) and the default settings
   (`Resources/Settings/DefaultSettings.ini`);

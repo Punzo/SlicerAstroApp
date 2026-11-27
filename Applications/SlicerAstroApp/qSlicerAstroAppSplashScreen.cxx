@@ -157,7 +157,8 @@ void qSlicerAstroAppSplashScreen::onModuleLoaded(const QString& moduleName)
 //-----------------------------------------------------------------------------
 void qSlicerAstroAppSplashScreen::drawContents(QPainter* painter)
 {
-  // the live layer of the design (render_splash.py: live()), over the artwork
+  // the live layer of the design (Utilities/render_splash.py: live()), over
+  // the artwork
   const QPixmap artwork = this->pixmap();
   const QSizeF size = QSizeF(artwork.size()) / artwork.devicePixelRatio();
   painter->save();
