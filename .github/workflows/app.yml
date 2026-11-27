@@ -100,8 +100,12 @@ jobs:
       - name: Smoke test of the package
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q xvfb libegl1 libopengl0 libglu1-mesa libxkbcommon-x11-0 libxcb-cursor0 \
-            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0 libxcb-xkb1
+          # the libraries of a desktop Linux that the application uses
+          sudo apt-get install -y -q xvfb xauth libegl1 libopengl0 libgl1 libglu1-mesa libxkbcommon0 libxkbcommon-x11-0 \
+            libglib2.0-0 libdbus-1-3 libfontconfig1 libfreetype6 libpcre2-16-0 libpulse0 libxrandr2 \
+            libx11-6 libx11-xcb1 libxext6 libxt6 libsm6 libice6 libxcb1 libxcb-cursor0 libxcb-icccm4 \
+            libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render0 libxcb-render-util0 libxcb-shape0 \
+            libxcb-shm0 libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb-xkb1
           .github/ci/smoke-test.sh "$WORK/app/packages" "$WORK/smoke"
 
       - name: Package
