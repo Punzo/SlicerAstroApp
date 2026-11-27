@@ -231,7 +231,9 @@ if(NOT APPLE)
       message(FATAL_ERROR "Configuring ${binary_dir} failed: ${result}")
     endif()
   endfunction()
-  slicerastroapp_configure_vtk_configs(${configs_dir} "-DMODULES:STRING=${modules}")
+  # (comma-separated: a list argument would be split by the function)
+  list(JOIN modules "," modules_argument)
+  slicerastroapp_configure_vtk_configs(${configs_dir} "-DMODULES:STRING=${modules_argument}")
   # SlicerVirtualReality packages one more project, a cmake_install.cmake it
   # writes in the inner build of 3D Slicer (the OpenXR action files of VTK
   # removed from the package), with no build tree for the preinstall step of
