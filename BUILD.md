@@ -25,13 +25,15 @@ Prerequisites
 
 The prerequisites of 3D Slicer: see the
 [3D Slicer build instructions](https://slicer.readthedocs.io/en/latest/developer_guide/build_instructions/index.html)
-for your platform (compiler, CMake 3.20.6 or newer, Git, Qt).
+for your platform (compiler, CMake 3.28 or newer, Git, Qt).
 
-- Qt 6 (the 3D Slicer factory uses Qt 6.11) from the Qt online installer, with
+- Qt 6.8 or newer (the CI uses Qt 6.11) from the Qt online installer, with
   the Qt 5 Compatibility, Qt Svg and Qt State Machine modules (Qt WebEngine
   is not needed).
 - Linux: the X11/OpenGL development packages listed in the 3D Slicer
-  instructions, and `libcrypt-dev` (Python 3.12).
+  instructions, and `libcrypt-dev` (Python 3.12). The Linux packages are built
+  on Ubuntu 22.04 and run on Linux distributions with glibc 2.35 or newer
+  (Ubuntu 22.04, Debian 12 and newer).
 - Windows: Visual Studio 2022 and NSIS 3 (installer).
 - macOS: Xcode command line tools.
 
