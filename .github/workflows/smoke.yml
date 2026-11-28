@@ -1,0 +1,45 @@
+# Smoke test of the package of a previous run of the SlicerAstroApp workflow,
+# without building it again (Actions > Smoke test > Run workflow).
+name: Smoke test
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Run of the SlicerAstroApp workflow (the number in its URL)
+        required: true
+      platform:
+        description: Package
+        type: choice
+        options: [linux, windows, macos-arm64, macos-x86_64]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ${{ fromJSON('{"linux":"ubuntu-22.04","windows":"windows-2022","macos-arm64":"macos-15","macos-x86_64":"macos-15-intel"}')[inputs.platform] }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: SlicerAstro-${{ inputs.platform }}
+          path: ${{ runner.temp }}/packages
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Tools
+        run: |
+          case "${{ inputs.platform }}" in
+            linux) .github/ci/linux-runtime-deps.sh ;;
+            macos-*) brew install coreutils ;;
+          esac
+
+      - name: Smoke test of the package
+        run: .github/ci/smoke-test.sh "$RUNNER_TEMP/packages" "$RUNNER_TEMP/smoke"
