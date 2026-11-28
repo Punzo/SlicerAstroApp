@@ -13,6 +13,9 @@ REAL_HOME=$HOME
 # time limits (GNU timeout; Homebrew coreutils on macOS: gtimeout)
 TIMEOUT=$(command -v gtimeout || command -v timeout || true)
 limit() { if [ -n "$TIMEOUT" ]; then "$TIMEOUT" --signal=KILL "$@"; else shift; "$@"; fi; }
+# no dialog of the leaks of VTK objects at exit on Windows (it waits for a
+# click), the messages of Qt on the standard error also on macOS
+export DASHBOARD_TEST_FROM_CTEST=1 QT_FORCE_STDERR_LOGGING=1
 export HOME="$WORK/home" USERPROFILE="$WORK/home" APPDATA="$WORK/home/AppData/Roaming" LOCALAPPDATA="$WORK/home/AppData/Local"
 mkdir -p "$HOME" "$APPDATA" "$LOCALAPPDATA"
 
@@ -30,6 +33,11 @@ case "$(uname -s)" in
     MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' limit 600 "$INSTALLER" /S /D="$(cygpath -w "$WORK/install")"
     APP=$(find "$WORK/install" -maxdepth 1 -name SlicerAstro.exe | head -1)
     RUN=()
+    if [ -n "${SMOKE_OPENGL_DIR:-}" ]; then
+      # OpenGL of Mesa next to the executables (windows-mesa.sh)
+      cp "$SMOKE_OPENGL_DIR"/*.dll "$WORK/install/bin/"
+      export GALLIUM_DRIVER=llvmpipe
+    fi
     ;;
   Darwin*)
     MOUNT="$WORK/mount"
@@ -43,10 +51,13 @@ case "$(uname -s)" in
 esac
 echo "== Smoke test of $APP"
 touch "$WORK/started"
+# the output in a file, not a pipe: a process left by the application would
+# keep a pipe open (and this script waiting)
 set +e
-limit 900 ${RUN[@]+"${RUN[@]}"} "$APP" --no-splash --testing --python-script "$SCRIPT" 2>&1 | tee "$WORK/smoke.log"
-status=${PIPESTATUS[0]}
+limit 900 ${RUN[@]+"${RUN[@]}"} "$APP" --no-splash --testing --python-script "$SCRIPT" > "$WORK/smoke.log" 2>&1
+status=$?
 set -e
+cat "$WORK/smoke.log"
 if grep -q '^SMOKE PASSED' "$WORK/smoke.log" && [ "$status" -eq 0 ]; then
   exit 0
 fi
@@ -57,20 +68,24 @@ case "$(uname -s)" in
   Darwin*)
     BUNDLE=${APP%/Contents/MacOS/*}
     echo "== code signature"
-    codesign --verify --deep --strict "$BUNDLE" 2>&1 | tail -20 || true
+    codesign --verify --deep --strict -vvvv "$BUNDLE" 2>&1 | tail -20 || true
+    python3 "$CI_DIR/macos_signatures.py" "$BUNDLE" || true
     file "$BUNDLE"/Contents/MacOS/* "$BUNDLE"/Contents/bin/* 2>/dev/null || true
     # the launcher (CTKAppLauncher) is an x86_64 program: Rosetta 2 on arm64
     if /usr/bin/arch -x86_64 /usr/bin/true 2>/dev/null; then echo "Rosetta 2: available"; else echo "Rosetta 2: not available"; fi
     # the crash reports are written a few seconds after the crash
-    for _ in 1 2 3 4 5 6; do
+    # (not only the one of timeout, which ends with the signal of the application)
+    for _ in $(seq 12); do
       reports=$(find "$REAL_HOME/Library/Logs/DiagnosticReports" -newer "$WORK/started" -type f 2>/dev/null || true)
-      [ -n "$reports" ] && break
+      echo "$reports" | grep -qvE '/g?timeout-|^$' && break
       sleep 5
     done
     for report in $reports; do
       echo "== crash report $report"
       python3 "$CI_DIR/crash_report.py" "$report" || head -c 6000 "$report"
     done
+    echo "== system log of the application"
+    /usr/bin/log show --style compact --last 5m --predicate 'process BEGINSWITH "SlicerAstro" OR process == "PythonSlicer" OR process == "python-real"' 2>/dev/null | tail -n 80 || true
     ;;
 esac
 find "$HOME" "${TMPDIR:-/tmp}" "${TEMP:-/tmp}" -name '*.log' ! -path "$WORK/smoke.log" -newer "$WORK/started" -type f 2>/dev/null | sort -u | while read -r log; do

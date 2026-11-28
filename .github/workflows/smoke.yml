@@ -38,8 +38,11 @@ jobs:
         run: |
           case "${{ inputs.platform }}" in
             linux) .github/ci/linux-runtime-deps.sh ;;
+            windows) .github/ci/windows-mesa.sh "$RUNNER_TEMP/mesa" ;;
             macos-*) brew install coreutils ;;
           esac
 
       - name: Smoke test of the package
-        run: .github/ci/smoke-test.sh "$RUNNER_TEMP/packages" "$RUNNER_TEMP/smoke"
+        run: |
+          if [ -d "$RUNNER_TEMP/mesa" ]; then export SMOKE_OPENGL_DIR="$RUNNER_TEMP/mesa"; fi
+          .github/ci/smoke-test.sh "$RUNNER_TEMP/packages" "$RUNNER_TEMP/smoke"
