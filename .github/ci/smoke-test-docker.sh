@@ -17,4 +17,5 @@ docker run --rm -e DEBIAN_FRONTEND=noninteractive -e OWNER="$(id -u):$(id -g)" \
     trap "chown -R \$OWNER /work" EXIT
     apt-get update -q > /dev/null
     sed "s/sudo //" /ci/linux-runtime-deps.sh | bash > /work/runtime-deps.log 2>&1 || { tail -n 30 /work/runtime-deps.log; exit 1; }
-    /ci/smoke-test.sh /packages /work/smoke'
+    /ci/smoke-test.sh /packages /work/smoke
+    /ci/check-linux-libraries.sh /work/smoke/SlicerAstro-*/'
