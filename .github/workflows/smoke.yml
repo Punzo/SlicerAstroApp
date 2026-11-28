@@ -37,12 +37,17 @@ jobs:
       - name: Tools
         run: |
           case "${{ inputs.platform }}" in
-            linux) .github/ci/linux-runtime-deps.sh ;;
+            linux) ;;
             windows) .github/ci/windows-mesa.sh "$RUNNER_TEMP/mesa" ;;
             macos-*) brew install coreutils ;;
           esac
 
       - name: Smoke test of the package
         run: |
+          if [ "${{ inputs.platform }}" = linux ]; then
+            # in a clean Ubuntu 22.04, as in the SlicerAstroApp workflow
+            .github/ci/smoke-test-docker.sh ubuntu:22.04 "$RUNNER_TEMP/packages" "$RUNNER_TEMP/smoke"
+            exit
+          fi
           if [ -d "$RUNNER_TEMP/mesa" ]; then export SMOKE_OPENGL_DIR="$RUNNER_TEMP/mesa"; fi
           .github/ci/smoke-test.sh "$RUNNER_TEMP/packages" "$RUNNER_TEMP/smoke"

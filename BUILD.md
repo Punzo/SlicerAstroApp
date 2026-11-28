@@ -31,7 +31,8 @@ for your platform (compiler, CMake 3.28 or newer, Git, Qt).
   the Qt 5 Compatibility, Qt Svg, Qt State Machine and Qt Multimedia modules
   (Qt WebEngine is not needed).
 - Linux: the X11/OpenGL development packages listed in the 3D Slicer
-  instructions, and `libcrypt-dev` (Python 3.12). The Linux packages are built
+  instructions, `libcrypt-dev` (Python 3.12) and `patchelf` (the OpenVR
+  library of the virtual reality support). The Linux packages are built
   on Ubuntu 22.04 and run on Linux distributions with glibc 2.35 or newer
   (Ubuntu 22.04, Debian 12 and newer).
 - Windows: Visual Studio 2022 and NSIS 3 (installer).
