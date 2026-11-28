@@ -32,6 +32,14 @@ if command -v ccache > /dev/null; then
   ccache --zero-stats > /dev/null
 fi
 
+if [ "$(uname)" = "Darwin" ]; then
+  # Room in the Mach-O headers of every library (all the projects of the
+  # superbuild read LDFLAGS) for the @rpath install names the packaging writes:
+  # without it install_name_tool cannot rewrite the shorter names, e.g. the
+  # bare "libPythonQt.dylib" loaded by the CTK libraries.
+  export LDFLAGS="${LDFLAGS:+$LDFLAGS }-Wl,-headerpad_max_install_names"
+fi
+
 BUILD="$WORK/build"
 start=$SECONDS
 # shellcheck disable=SC2086

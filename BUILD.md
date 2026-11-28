@@ -35,7 +35,9 @@ for your platform (compiler, CMake 3.28 or newer, Git, Qt).
   on Ubuntu 22.04 and run on Linux distributions with glibc 2.35 or newer
   (Ubuntu 22.04, Debian 12 and newer).
 - Windows: Visual Studio 2022 and NSIS 3 (installer).
-- macOS: Xcode command line tools.
+- macOS: Xcode command line tools; build with
+  `LDFLAGS=-Wl,-headerpad_max_install_names` in the environment (room for the
+  install names written by the packaging, as `.github/ci/build-app.sh` does).
 
 Build
 -----
