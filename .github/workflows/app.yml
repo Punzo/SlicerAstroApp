@@ -13,7 +13,7 @@ name: SlicerAstroApp
 on:
   workflow_dispatch:
   push:
-    branches: [master, main, slicerastro-app-2.0]
+    branches: [main]
     tags: ["v*"]
     paths-ignore: ["**.md"]
   pull_request:
