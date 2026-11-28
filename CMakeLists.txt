@@ -18,7 +18,7 @@ if(NOT DEFINED slicersources_SOURCE_DIR)
   # Download Slicer sources and set variables slicersources_SOURCE_DIR and slicersources_BINARY_DIR
   FetchContent_Populate(slicersources
     GIT_REPOSITORY ${EP_GIT_PROTOCOL}://github.com/Punzo/Slicer
-    GIT_TAG        5927e7829abb50a5c18b1cd8316c7218ac94ca4b # slicerastro-app
+    GIT_TAG        f00058ebcd911aef9c9b18d6b086a72b042d678a # slicerastro-app
     GIT_PROGRESS   1
     )
 else()
