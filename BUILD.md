@@ -114,6 +114,12 @@ makes a GitHub release with the packages, once all the platforms succeed:
 - or published directly when the repository variable `AUTO_RELEASE` is
   `true` (Settings > Secrets and variables > Actions > Variables).
 
+A tag `vX.Y.Z` is a stable release: it must be the version of the
+application (`Applications/SlicerAstroApp/slicer-application-properties.cmake`),
+and the packages are named `SlicerAstro-X.Y.Z-<platform>`. The other tags (e.g.
+`v2.0.0-rc1`) and the branches add the build date to the version
+(`SlicerAstro-X.Y.Z-<date>-<platform>`).
+
 What the application adds to the extension
 ------------------------------------------
 

@@ -40,6 +40,23 @@ if [ "$(uname)" = "Darwin" ]; then
   export LDFLAGS="${LDFLAGS:+$LDFLAGS }-Wl,-headerpad_max_install_names"
 fi
 
+# A release tag vX.Y.Z (GitHub Actions): a stable release, whose version has no
+# build date (packages SlicerAstro-X.Y.Z-<platform>); the tag must be the
+# version of the application. Other tags (e.g. v2.0.0-rc1) and the branches:
+# version with the build date.
+RELEASE_TYPE=Experimental
+if [ "${GITHUB_REF_TYPE:-}" = tag ] && [[ "${GITHUB_REF_NAME:-}" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+  properties="$SOURCE/Applications/SlicerAstroApp/slicer-application-properties.cmake"
+  version=$(for part in MAJOR MINOR PATCH; do
+    sed -n "/^set(VERSION_$part\$/{n;s/[^0-9]//gp;}" "$properties"
+  done | paste -s -d . -)
+  if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+    echo "The tag $GITHUB_REF_NAME is not the version of the application ($version, $properties)" >&2
+    exit 1
+  fi
+  RELEASE_TYPE=Stable
+fi
+
 BUILD="$WORK/build"
 start=$SECONDS
 # shellcheck disable=SC2086
@@ -47,6 +64,7 @@ cmake -S "$SOURCE" -B "$BUILD" \
   -DCMAKE_BUILD_TYPE:STRING=Release \
   -DQt6_DIR:PATH="$Qt6_DIR" \
   -DBUILD_TESTING:BOOL=OFF \
+  -DSlicer_RELEASE_TYPE:STRING=$RELEASE_TYPE \
   ${EXTRA_CMAKE_ARGS:-}
 
 if [ -n "${BUILD_TIME_LIMIT:-}" ]; then
