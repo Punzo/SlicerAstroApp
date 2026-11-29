@@ -62,7 +62,18 @@ limit 900 ${RUN[@]+"${RUN[@]}"} "$APP" --no-splash --testing --python-script "$S
 status=$?
 set -e
 cat "$WORK/smoke.log"
-if grep -q '^SMOKE PASSED' "$WORK/smoke.log" && [ "$status" -eq 0 ]; then
+# the log files of the application written by this run: on Windows the
+# application has no console, and the results are only in its log file
+app_logs() {
+  find "$HOME" "${TMPDIR:-/tmp}" "${TEMP:-/tmp}" -name '*.log' ! -path "$WORK/smoke.log" -newer "$WORK/started" -type f 2>/dev/null | sort -u
+}
+if ! grep -q 'SMOKE ' "$WORK/smoke.log"; then
+  app_logs | while read -r log; do grep -h 'SMOKE ' "$log" || true; done
+fi
+passed() {
+  { cat "$WORK/smoke.log"; app_logs | while read -r log; do cat "$log"; done; } | grep -qE '(^|- )SMOKE PASSED'
+}
+if [ "$status" -eq 0 ] && passed; then
   if [ -n "${LIBRARIES_FAILED:-}" ]; then
     echo "== Smoke test passed, but DLLs of the package are not found (above)"
     exit 1
@@ -96,7 +107,7 @@ case "$(uname -s)" in
     /usr/bin/log show --style compact --last 5m --predicate 'process BEGINSWITH "SlicerAstro" OR process == "PythonSlicer" OR process == "python-real"' 2>/dev/null | tail -n 80 || true
     ;;
 esac
-find "$HOME" "${TMPDIR:-/tmp}" "${TEMP:-/tmp}" -name '*.log' ! -path "$WORK/smoke.log" -newer "$WORK/started" -type f 2>/dev/null | sort -u | while read -r log; do
+app_logs | while read -r log; do
   echo "== $log"
   if [ "$(wc -l < "$log")" -gt 140 ]; then
     head -n 60 "$log"
