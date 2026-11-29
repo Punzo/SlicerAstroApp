@@ -71,7 +71,13 @@ if ! grep -q 'SMOKE ' "$WORK/smoke.log"; then
   app_logs | while read -r log; do grep -h 'SMOKE ' "$log" || true; done
 fi
 passed() {
-  { cat "$WORK/smoke.log"; app_logs | while read -r log; do cat "$log"; done; } | grep -qE '(^|- )SMOKE PASSED'
+  # grep on the files, not in a pipeline: grep stops reading at the first
+  # match, and with pipefail the pipeline would fail (SIGPIPE of the writer)
+  grep -qE '(^|- )SMOKE PASSED' "$WORK/smoke.log" && return 0
+  while read -r log; do
+    grep -qE '(^|- )SMOKE PASSED' "$log" && return 0
+  done < <(app_logs)
+  return 1
 }
 if [ "$status" -eq 0 ] && passed; then
   if [ -n "${LIBRARIES_FAILED:-}" ]; then

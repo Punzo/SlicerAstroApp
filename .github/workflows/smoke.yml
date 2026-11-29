@@ -42,6 +42,16 @@ jobs:
             macos-*) brew install coreutils ;;
           esac
 
+      - name: Locate the LLVM OpenMP runtime (temporary)
+        if: inputs.platform == 'windows'
+        run: |
+          cmd //c "where libomp140.x86_64.dll" || true
+          ls -la /c/Windows/System32/libomp140* /c/Windows/System32/vcomp140* 2>/dev/null || true
+          find "/c/Program Files/Microsoft Visual Studio" "/c/Program Files (x86)/Microsoft Visual Studio" \
+            -iname 'libomp140*' 2>/dev/null || true
+          powershell -NoProfile -Command "Get-ChildItem -Path C:\Windows\System32\libomp140*,C:\Windows\System32\vcruntime140.dll -ErrorAction SilentlyContinue | ForEach-Object { \$_.FullName + ' ' + \$_.VersionInfo.FileVersion }" || true
+          reg query "HKLM\\SOFTWARE\\Microsoft\\VisualStudio\\14.0\\VC\\Runtimes\\X64" //v Version 2>/dev/null || true
+
       - name: Smoke test of the package
         run: |
           if [ "${{ inputs.platform }}" = linux ]; then
