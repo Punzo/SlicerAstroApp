@@ -32,7 +32,7 @@ def application():
 def modules():
     expected = ["AstroVolume", "AstroWorkbench", "AstroSmoothing", "AstroMasking", "AstroMomentMaps",
                 "AstroProfiles", "AstroPVSlice", "AstroPVDiagram", "AstroModeling", "AstroReproject",
-                "AstroStatistics", "AstroWelcome", "AstroSampleData"]
+                "AstroStatistics", "AstroWelcome", "AstroSampleData", "AstroVO"]
     if sys.platform != "darwin":
         expected.append("VirtualReality")
     missing = [name for name in expected if not hasattr(slicer.modules, name.lower())]
@@ -71,6 +71,21 @@ def qtPlugins():
     return "SVG icon engine, designer plugins"
 
 
+def skySearch():
+    # the sky browser (AstroVO): its database (Qt SQLite) in a new VO folder,
+    # a job of a worker process (PythonSlicer -m AstroVOLib.worker), HTTPS
+    # downloads (TLS backend of Qt)
+    browser = slicer.modules.astrovo.browser()
+    assert browser.openDatabase(tempfile.mkdtemp()), browser.database().lastError()
+    jobs = browser.jobManager()
+    job = jobs.submitJob("ping", "smoke test", {})
+    assert jobs.waitForJob(job, 120000), f"no answer of the worker\n{jobs.workerLog()}"
+    state = jobs.job(job)
+    assert state["state"] == "done", f"{state}\n{jobs.workerLog()}"
+    assert jobs.supportsHttps(), "no TLS backend: no HTTPS downloads"
+    return f"worker {jobs.pythonExecutable()}, HTTPS"
+
+
 def loadCube():
     from astropy.io import fits
     data = np.zeros((6, 20, 24), dtype=np.float32)
@@ -94,6 +109,7 @@ check("application", application)
 check("SlicerAstro modules", modules)
 check("Python packages (astropy, pyvo, astroquery)", pythonPackages)
 check("Qt plugins", qtPlugins)
+check("Sky search (database, worker process, HTTPS)", skySearch)
 check("FITS cube loaded as an astro volume", loadCube)
 print("SMOKE", "FAILED: " + ", ".join(failures) if failures else "PASSED")
 slicer.util.exit(1 if failures else 0)
