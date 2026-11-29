@@ -120,6 +120,10 @@ and the packages are named `SlicerAstro-X.Y.Z-<platform>`. The other tags (e.g.
 `v2.0.0-rc1`) and the branches add the build date to the version
 (`SlicerAstro-X.Y.Z-<date>-<platform>`).
 
+The web image ([Docker/web](Docker/web/README.md): the Linux package in the
+browser) is built and smoke-tested by every run; the `v*` tags push it to
+ghcr.io (`ghcr.io/punzo/slicerastroapp-web:X.Y.Z`, and `latest` for `vX.Y.Z`).
+
 What the application adds to the extension
 ------------------------------------------
 

@@ -1,0 +1,3 @@
+# SlicerAstro, in the foreground: the watchdog of the base image (RESTART_APP)
+# starts it again when it exits
+/opt/SlicerAstro/SlicerAstro
