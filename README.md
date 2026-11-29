@@ -15,9 +15,7 @@ The application contains everything it needs and works offline:
 
 - the SlicerAstro extension and the 3D Slicer modules it uses (no medical
   modules, no extensions manager);
-- the Python packages of SlicerAstro: astropy, pyvo and astroquery;
-- SlicerVirtualReality on Windows and Linux (immersive view; its interface in
-  SlicerAstro comes in a later version).
+- the Python packages of SlicerAstro: astropy, pyvo and astroquery.
 
 SlicerAstro 2.0 is built on the current 3D Slicer (5.13) with Qt 6.
 
