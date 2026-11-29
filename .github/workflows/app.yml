@@ -177,6 +177,7 @@ jobs:
       - name: Smoke test of the package
         run: |
           S/.github/ci/windows-mesa.sh "$WORK/mesa"
+          python -m pip install -q pefile
           SMOKE_OPENGL_DIR="$WORK/mesa" S/.github/ci/smoke-test.sh "$WORK/app/packages" "$WORK/smoke"
 
   macos:

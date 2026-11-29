@@ -38,7 +38,7 @@ jobs:
         run: |
           case "${{ inputs.platform }}" in
             linux) ;;
-            windows) .github/ci/windows-mesa.sh "$RUNNER_TEMP/mesa" ;;
+            windows) .github/ci/windows-mesa.sh "$RUNNER_TEMP/mesa"; python -m pip install -q pefile ;;
             macos-*) brew install coreutils ;;
           esac
 

@@ -33,6 +33,10 @@ case "$(uname -s)" in
     MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' limit 600 "$INSTALLER" /S /D="$(cygpath -w "$WORK/install")"
     APP=$(find "$WORK/install" -maxdepth 1 -name SlicerAstro.exe | head -1)
     RUN=()
+    # the DLLs of the package (check-windows-libraries.py, with pefile)
+    if python -c "import pefile" 2> /dev/null; then
+      python "$CI_DIR/check-windows-libraries.py" "$WORK/install" || LIBRARIES_FAILED=1
+    fi
     if [ -n "${SMOKE_OPENGL_DIR:-}" ]; then
       # OpenGL of Mesa next to the executables (windows-mesa.sh)
       cp "$SMOKE_OPENGL_DIR"/*.dll "$WORK/install/bin/"
@@ -59,6 +63,10 @@ status=$?
 set -e
 cat "$WORK/smoke.log"
 if grep -q '^SMOKE PASSED' "$WORK/smoke.log" && [ "$status" -eq 0 ]; then
+  if [ -n "${LIBRARIES_FAILED:-}" ]; then
+    echo "== Smoke test passed, but DLLs of the package are not found (above)"
+    exit 1
+  fi
   exit 0
 fi
 
@@ -90,6 +98,10 @@ case "$(uname -s)" in
 esac
 find "$HOME" "${TMPDIR:-/tmp}" "${TEMP:-/tmp}" -name '*.log' ! -path "$WORK/smoke.log" -newer "$WORK/started" -type f 2>/dev/null | sort -u | while read -r log; do
   echo "== $log"
+  if [ "$(wc -l < "$log")" -gt 140 ]; then
+    head -n 60 "$log"
+    echo "[...]"
+  fi
   tail -n 80 "$log"
 done
 exit 1
