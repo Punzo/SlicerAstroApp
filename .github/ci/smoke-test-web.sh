@@ -33,7 +33,7 @@ docker run -d --name "$NAME" --shm-size=1g -p "127.0.0.1:$PORT:3001" \
 echo "== web page"
 code=000
 for _ in $(seq 90); do
-  code=$(curl -sk -o /dev/null -w '%{http_code}' -u "abc:$PASSWORD" "https://127.0.0.1:$PORT/" || true)
+  code=$(curl -sk -o /dev/null -w '%{http_code}' -u "slicerastro:$PASSWORD" "https://127.0.0.1:$PORT/" || true)
   [ "$code" = 200 ] && break
   sleep 2
 done

@@ -30,7 +30,13 @@
 
 // Qt includes
 #include <QByteArray>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QSaveFile>
 #include <QSplashScreen>
+#include <QStandardPaths>
 
 // STD includes
 #include <cstring>
@@ -52,6 +58,89 @@ void AddLoggingRules()
     }
   rules += "qt.qpa.wayland.textinput.warning=false";
   qputenv("QT_LOGGING_RULES", rules);
+}
+
+//----------------------------------------------------------------------------
+// The contents of a file written only when they change (atomically)
+void WriteIfChanged(const QString& path, const QByteArray& contents)
+{
+  QFile existing(path);
+  if (existing.open(QIODevice::ReadOnly) && existing.readAll() == contents)
+    {
+    return;
+    }
+  existing.close();
+  QDir().mkpath(QFileInfo(path).absolutePath());
+  QSaveFile file(path);
+  if (file.open(QIODevice::WriteOnly))
+    {
+    file.write(contents);
+    file.commit();
+    }
+}
+
+//----------------------------------------------------------------------------
+// A value of the Exec key of a desktop entry: in double quotes, with ", `, $
+// and \ escaped (Desktop Entry Specification)
+QString DesktopExecArgument(const QString& path)
+{
+  QString escaped = path;
+  escaped.replace('\\', "\\\\");
+  for (const QString& character : {QString("\""), QString("`"), QString("$")})
+    {
+    escaped.replace(character, "\\" + character);
+    }
+  return QString("\"%1\"").arg(escaped);
+}
+
+//----------------------------------------------------------------------------
+// Linux desktops (the dock of GNOME, KDE, ...) show the icon and the name of
+// an application from its desktop entry, matched to its windows by the
+// desktop file name (Wayland: the application id) or WM_CLASS (X11: the
+// application name, SlicerAstro). The entry of the copy of SlicerAstro that
+// runs (a package or a build tree) is written in the data folder of the
+// user (~/.local/share/applications), with the icon of the application.
+// Not in testing mode (tests and CI), nor with SLICERASTRO_NO_DESKTOP_ENTRY.
+void InstallDesktopEntry(const qSlicerApplication& app)
+{
+#ifdef Q_OS_LINUX
+  if (qSlicerCoreApplication::testAttribute(qSlicerCoreApplication::AA_EnableTesting) ||
+      qEnvironmentVariableIsSet("SLICERASTRO_NO_DESKTOP_ENTRY"))
+    {
+    return;
+    }
+  const QString launcher = app.launcherExecutableFilePath();
+  const QString data = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+  if (launcher.isEmpty() || !QFileInfo(launcher).isExecutable() || data.isEmpty())
+    {
+    return;
+    }
+  const QString icon = QDir(data).absoluteFilePath("icons/hicolor/256x256/apps/slicerastro.png");
+  QFile logo(":/Logo.png");
+  if (logo.open(QIODevice::ReadOnly))
+    {
+    WriteIfChanged(icon, logo.readAll());
+    }
+  const QStringList lines = {
+    "[Desktop Entry]",
+    "Type=Application",
+    "Name=SlicerAstro",
+    "GenericName=Astronomical data cubes",
+    "Comment=Visualise, analyse and model 3D spectral data cubes (HI, CO, optical IFU)",
+    QString("Exec=%1 %F").arg(DesktopExecArgument(launcher)),
+    QString("Icon=%1").arg(icon),
+    "Terminal=false",
+    "Categories=Science;Astronomy;",
+    "Keywords=FITS;HI;radio;astronomy;data cube;",
+    "MimeType=image/fits;application/fits;",
+    QString("StartupWMClass=%1").arg(app.applicationName()),
+    "StartupNotify=true",
+  };
+  WriteIfChanged(QDir(data).absoluteFilePath("applications/slicerastro.desktop"),
+                 (lines.join('\n') + '\n').toUtf8());
+#else
+  Q_UNUSED(app);
+#endif
 }
 
 //----------------------------------------------------------------------------
@@ -99,6 +188,10 @@ int SlicerAppMain(int argc, char* argv[])
     {
     return app.returnCode();
     }
+  // the desktop entry of the application (Linux: the icon in the dock), its
+  // id before the first window (the application id on Wayland)
+  QGuiApplication::setDesktopFileName("slicerastro");
+  InstallDesktopEntry(app);
 
   QScopedPointer<qSlicerAstroAppSplashScreen> splashScreen;
   if (showSplashScreen)

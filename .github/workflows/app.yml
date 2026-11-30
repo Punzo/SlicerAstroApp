@@ -304,6 +304,26 @@ jobs:
           fi
           echo "::notice title=Web image::$image:$version"
 
+      # the image as a file of the release too (docker load), without the
+      # registry: slicerastroappweb:<version> (about 1.2 GB)
+      - name: Image file for the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          docker tag slicerastroappweb:ci "slicerastroappweb:$version"
+          mkdir -p "$RUNNER_TEMP/web-image"
+          docker save "slicerastroappweb:$version" | gzip -6 \
+            > "$RUNNER_TEMP/web-image/SlicerAstroAppWeb-$version.docker.tar.gz"
+          ls -l "$RUNNER_TEMP/web-image"
+
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: SlicerAstro-web-image
+          path: ${{ runner.temp }}/web-image/*
+          compression-level: 0
+          retention-days: 7
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [linux, windows, macos, web]
@@ -330,6 +350,24 @@ jobs:
           if [ "$AUTO_RELEASE" = "true" ]; then
             draft=
           fi
+          version=${GITHUB_REF_NAME#v}
+          owner=${GITHUB_REPOSITORY_OWNER,,}
+          cat > notes.md <<NOTES
+          SlicerAstro $version for Linux, Windows and macOS (arm64 and x86_64). The packages are not signed: see the README to open them.
+
+          ## In the web browser (Docker)
+
+          SlicerAstro on a Linux machine, used from the web browser: \`ghcr.io/$owner/slicerastroappweb:$version\`, or the file \`SlicerAstroAppWeb-$version.docker.tar.gz\` of this release (\`docker load -i SlicerAstroAppWeb-$version.docker.tar.gz\`: the image \`slicerastroappweb:$version\`).
+
+          \`\`\`bash
+          docker run -d --name slicerastro --shm-size=1g -p 3001:3001 \\
+            --runtime nvidia --gpus all --device /dev/nvidia-modeset \\
+            -e PASSWORD=<password> -v slicerastro-config:/config \\
+            ghcr.io/$owner/slicerastroappweb:$version
+          \`\`\`
+
+          (NVIDIA GPU; Intel or AMD: \`--device /dev/dri\` instead of the second line; without a GPU: without it). Then https://localhost:3001, user \`slicerastro\` and the password. More in the [documentation](https://github.com/Punzo/SlicerAstro/blob/main/docs/user_guide/web.md).
+          NOTES
+          sed -i 's/^          //' notes.md
           gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" $draft \
-            --title "SlicerAstro ${GITHUB_REF_NAME#v}" \
-            --notes "SlicerAstro ${GITHUB_REF_NAME#v} for Linux, Windows and macOS (arm64 and x86_64). The packages are not signed: see the README to open them."
+            --title "SlicerAstro $version" --notes-file notes.md

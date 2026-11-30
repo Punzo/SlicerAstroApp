@@ -22,7 +22,9 @@ LABEL org.opencontainers.image.title="SlicerAstro (web)" \
 
 # X11 (Xvfb + Openbox): the package has the xcb platform plugin of Qt.
 # OpenGL with Mesa (llvmpipe on the CPU, or the GPU of DRINODE).
+# CUSTOM_USER: the user name of the sign in of the page (with PASSWORD)
 ENV TITLE=SlicerAstro \
+    CUSTOM_USER=slicerastro \
     PIXELFLUX_WAYLAND=false \
     RESTART_APP=true
 

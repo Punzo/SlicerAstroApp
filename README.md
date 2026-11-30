@@ -27,7 +27,10 @@ Packages for Windows, Linux and macOS are attached to the
 repository.
 
 - **Linux**: extract the `.tar.gz` archive and run `SlicerAstro` in the
-  extracted folder.
+  extracted folder. At its first start it adds itself to the applications of
+  the desktop (`~/.local/share/applications/slicerastro.desktop`, with its
+  icon): SlicerAstro is then in the applications list and in the dock (e.g.
+  Ubuntu) with its icon. The entry follows the copy last started.
 - **Windows**: run the installer (it installs for the current user, no
   administrator rights needed).
 - **macOS**: open the `.dmg` and drag SlicerAstro into Applications.

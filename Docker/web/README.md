@@ -9,15 +9,25 @@ maximized, and starts again if it is closed.
 Run
 ---
 
+With an NVIDIA GPU (proprietary driver and the NVIDIA Container Toolkit):
+
 ```bash
 docker run -d --name slicerastro --shm-size=1g -p 3001:3001 \
+  --runtime nvidia --gpus all --device /dev/nvidia-modeset \
   -e PASSWORD=<password> \
   -v slicerastro-config:/config \
   ghcr.io/punzo/slicerastroappweb:<version>
 ```
 
-Open https://localhost:3001 (user `abc`, the password; accept the self-signed
-certificate). The image is published with the releases of SlicerAstroApp.
+With an Intel or AMD GPU: `--device /dev/dri` in place of the second line;
+without a GPU (rendering on the CPU): without it. Each release also has the
+image as a file, `SlicerAstroAppWeb-<version>.docker.tar.gz`
+(`docker load -i ...`: the image `slicerastroappweb:<version>`).
+
+Open https://localhost:3001 (user `slicerastro`, the password; accept the
+self-signed certificate). The image is published with the releases of
+SlicerAstroApp. The full guide (GPU set-up, files, security, building) is in
+the [SlicerAstro documentation](https://github.com/Punzo/SlicerAstro/blob/main/docs/user_guide/web.md).
 
 - `/config` is the home folder of the user: settings, saved scenes and
   downloaded sample data stay in the volume.
@@ -27,10 +37,6 @@ certificate). The image is published with the releases of SlicerAstroApp.
   container behind an HTTPS reverse proxy (e.g. Caddy) to use it over a
   network. Anyone who can open the page can run code in the container (the
   Python console of SlicerAstro).
-- Rendering is done on the CPU (Mesa llvmpipe). With a GPU: `--device /dev/dri`
-  (Intel, AMD) or `--gpus all` (NVIDIA), see the
-  [Selkies documentation](https://docs.linuxserver.io/selkies/) for the GPU
-  settings (`DRINODE`, `DRI_NODE`).
 - More settings of the base image (resolution, encoder, frame rate, ...): the
   environment variables in the Selkies documentation.
 
