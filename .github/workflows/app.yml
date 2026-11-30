@@ -251,7 +251,7 @@ jobs:
 
   # SlicerAstro in the web browser (Docker/web): the image of the Linux
   # package, smoke-tested; pushed to ghcr.io only for the release tags
-  # (ghcr.io/<owner>/slicerastroapp-web:<version>, and latest for vX.Y.Z).
+  # (ghcr.io/<owner>/slicerastroappweb:<version>, and latest for vX.Y.Z).
   web:
     needs: linux
     runs-on: ubuntu-24.04
@@ -271,13 +271,13 @@ jobs:
 
       - name: Build the image
         run: |
-          docker buildx build --load -t slicerastroapp-web:ci \
+          docker buildx build --load -t slicerastroappweb:ci \
             --build-context package="$RUNNER_TEMP/package" \
             --build-context app=. \
             Docker/web
 
       - name: Smoke test of the image
-        run: .github/ci/smoke-test-web.sh slicerastroapp-web:ci "$RUNNER_TEMP/web-screenshot.png"
+        run: .github/ci/smoke-test-web.sh slicerastroappweb:ci "$RUNNER_TEMP/web-screenshot.png"
 
       - name: Screenshot
         if: always()
@@ -292,14 +292,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/slicerastroapp-web
+          image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/slicerastroappweb
           version=${GITHUB_REF_NAME#v}
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker tag slicerastroapp-web:ci "$image:$version"
+          docker tag slicerastroappweb:ci "$image:$version"
           docker push "$image:$version"
           # latest: the stable releases only (not e.g. v2.0.0-rc1)
           if [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            docker tag slicerastroapp-web:ci "$image:latest"
+            docker tag slicerastroappweb:ci "$image:latest"
             docker push "$image:latest"
           fi
           echo "::notice title=Web image::$image:$version"

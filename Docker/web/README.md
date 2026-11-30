@@ -13,7 +13,7 @@ Run
 docker run -d --name slicerastro --shm-size=1g -p 3001:3001 \
   -e PASSWORD=<password> \
   -v slicerastro-config:/config \
-  ghcr.io/punzo/slicerastroapp-web:<version>
+  ghcr.io/punzo/slicerastroappweb:<version>
 ```
 
 Open https://localhost:3001 (user `abc`, the password; accept the self-signed
@@ -42,11 +42,11 @@ From the SlicerAstroApp source directory, with a Linux package
 in `<package directory>`:
 
 ```bash
-docker build -t slicerastroapp-web \
+docker build -t slicerastroappweb \
   --build-context package=<package directory> \
   --build-context app=. \
   Docker/web
-.github/ci/smoke-test-web.sh slicerastroapp-web
+.github/ci/smoke-test-web.sh slicerastroappweb
 ```
 
 The CI builds the image from the Linux package of each run and runs the same
