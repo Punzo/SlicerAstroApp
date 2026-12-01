@@ -91,6 +91,12 @@ jobs:
           Qt6_DIR="$QT_ROOT_DIR/lib/cmake/Qt6" SMOKE_TEST=OFF \
             .github/ci/build-app.sh "$GITHUB_WORKSPACE" "$WORK/app" 2>&1 | tee "$WORK/build.log"
 
+      # the errors of the build as annotations: readable in the run summary
+      # and the public check-run API (the job log needs a sign-in)
+      - name: Errors of the build
+        if: failure()
+        run: bash .github/ci/annotate-errors.sh "$WORK/build.log" "Build errors"
+
       - name: Save the compiler cache
         if: always()
         uses: actions/cache/save@v4
@@ -159,6 +165,12 @@ jobs:
           set -o pipefail
           Qt6_DIR="$QT_ROOT_DIR/lib/cmake/Qt6" SMOKE_TEST=OFF \
             S/.github/ci/build-app.sh S "$WORK/app" 2>&1 | tee "$WORK/build.log"
+
+      # the errors of the build as annotations: readable in the run summary
+      # and the public check-run API (the job log needs a sign-in)
+      - name: Errors of the build
+        if: failure()
+        run: bash S/.github/ci/annotate-errors.sh "$WORK/build.log" "Build errors"
 
       - name: Save the compiler cache
         if: always()
@@ -231,6 +243,12 @@ jobs:
           export EXTRA_CMAKE_ARGS="$EXTRA_CMAKE_ARGS -DCMAKE_OSX_SYSROOT:PATH=$SDKROOT"
           Qt6_DIR="$QT_ROOT_DIR/lib/cmake/Qt6" SMOKE_TEST=OFF \
             .github/ci/build-app.sh . "$WORK/app" 2>&1 | tee "$WORK/build.log"
+
+      # the errors of the build as annotations: readable in the run summary
+      # and the public check-run API (the job log needs a sign-in)
+      - name: Errors of the build
+        if: failure()
+        run: bash .github/ci/annotate-errors.sh "$WORK/build.log" "Build errors"
 
       - name: Save the compiler cache
         if: always()
