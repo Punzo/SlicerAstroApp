@@ -13,6 +13,11 @@ set(EP_GIT_PROTOCOL "https")
 # 3D Slicer sources: the slicerastro-app branch of Punzo/Slicer (upstream main
 # and the Markups measurement panel, Slicer PR #6662). For development, a local
 # checkout: -Dslicersources_SOURCE_DIR:PATH=/path/to/Slicer
+#
+# Its VTK is the slicerastro-app branch of Punzo/VTK (slicer/VTK and the OpenXR
+# fixes for Linux). VTK takes its version from the release tag found by
+# 'git describe': the fork needs the v9.6.x tags (git push <fork> --tags),
+# otherwise VTK says 8.0.0 and the build stops at its version check.
 include(FetchContent)
 if(NOT DEFINED slicersources_SOURCE_DIR)
   # Download Slicer sources and set variables slicersources_SOURCE_DIR and slicersources_BINARY_DIR
