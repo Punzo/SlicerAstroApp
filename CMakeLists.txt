@@ -23,7 +23,7 @@ if(NOT DEFINED slicersources_SOURCE_DIR)
   # Download Slicer sources and set variables slicersources_SOURCE_DIR and slicersources_BINARY_DIR
   FetchContent_Populate(slicersources
     GIT_REPOSITORY ${EP_GIT_PROTOCOL}://github.com/Punzo/Slicer
-    GIT_TAG        5ef5c7bdff7a9185555a858d2fa29bcd902df6af # slicerastro-app
+    GIT_TAG        cba5981b6bb3fec30d427933389ee6f76b4e403d # slicerastro-app
     GIT_PROGRESS   1
     )
 else()
@@ -181,8 +181,10 @@ endmacro()
 
 if(NOT APPLE)
   # (no virtual reality on macOS: neither OpenVR nor OpenXR)
+  # Punzo/SlicerVirtualReality slicerastro-app: upstream c9179ed with the
+  # bindings of bare hands (XR_EXT_hand_interaction), until upstream has them
   slicerastroapp_add_extension(SlicerVirtualReality
-    KitwareMedical/SlicerVirtualReality c9179edf7474f899d010c9c76d937e72fe064201)
+    Punzo/SlicerVirtualReality 45936b8ed8a06e03099b1837eb8e9538fad813f7)
   # the VTK modules of virtual reality are built in the VTK of 3D Slicer
   # (SlicerVirtualReality bundled in an application)
   set(SlicerVirtualReality_HAS_OPENVR_SUPPORT ON)
@@ -253,7 +255,7 @@ if(NOT APPLE)
   endforeach()
 endif()
 slicerastroapp_add_extension(SlicerAstro
-  Punzo/SlicerAstro 0dbe33b9b7b84bdd6373e3abb78c36eae0c45d98) # main
+  Punzo/SlicerAstro 8786a5387d48110faef2faadcedeec21e72b3b33) # main
 
 #-----------------------------------------------------------------------------
 # Add Slicer sources
