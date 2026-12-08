@@ -41,6 +41,18 @@ that the application "cannot be opened because the developer cannot be
 verified": right-click (or Ctrl-click) the application, choose *Open*, then
 *Open* again (or allow it in System Settings > Privacy & Security).
 
+Virtual reality
+---------------
+
+On Linux and Windows, SlicerAstro shows a 3D view in a virtual reality
+headset (AstroVR): the data in front of you, under the Milky Way or in your
+room (passthrough), moved and zoomed with the controllers or the bare hands,
+with masks painted in 3D. It works with OpenXR headsets (Meta Quest through
+WiVRn on Linux or Meta Horizon Link on Windows; Monado) and with SteamVR.
+Setup and use:
+[Virtual reality](https://github.com/Punzo/SlicerAstro/blob/main/docs/user_guide/virtual_reality.md)
+in the SlicerAstro documentation.
+
 Documentation
 -------------
 
