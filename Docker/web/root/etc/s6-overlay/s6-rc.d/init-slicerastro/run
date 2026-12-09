@@ -1,0 +1,29 @@
+#!/usr/bin/with-contenv bash
+# SlicerAstro at the start of the container, before the desktop.
+#
+# AstroVR with the OpenXR runtime of the host (WiVRn), when it is mounted:
+#   -v /run/user/<uid>/wivrn:/opt/wivrn-ipc:ro   the socket of the WiVRn server
+#   -v <WiVRn files>:/opt/wivrn:ro               its OpenXR client library
+# The socket is linked into the runtime folder of the desktop (emptied at each
+# start by the base image: the folder of the host is never mounted there), and
+# XR_RUNTIME_JSON points to the runtime when it is not set.
+
+# PUID/PGID (the user of the machine, for its WiVRn socket) on a volume made
+# with other ones: its files to the user of the desktop (only those of another
+# user; not into mounted folders)
+if find /config -xdev ! -user abc -print -quit | grep -q .; then
+  echo "[slicerastro] /config: files of another user, given to abc ($(id -u abc):$(id -g abc))"
+  find /config -xdev ! -user abc -exec chown -h abc:abc {} +
+fi
+
+if [ -d /opt/wivrn-ipc ]; then
+  ln -sfn /opt/wivrn-ipc "${XDG_RUNTIME_DIR:-$HOME/.XDG}/wivrn"
+  if [ -S /opt/wivrn-ipc/comp_ipc ]; then
+    echo "[slicerastro] OpenXR: the WiVRn server of the host"
+  else
+    echo "[slicerastro] OpenXR: no WiVRn server on the host yet (/opt/wivrn-ipc/comp_ipc)"
+  fi
+fi
+if [ -z "${XR_RUNTIME_JSON:-}" ] && [ -f /opt/wivrn/share/openxr/1/openxr_wivrn.json ]; then
+  printf /opt/wivrn/share/openxr/1/openxr_wivrn.json > /run/s6/container_environment/XR_RUNTIME_JSON
+fi

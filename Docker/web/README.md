@@ -39,6 +39,11 @@ the [SlicerAstro documentation](https://github.com/Punzo/SlicerAstro/blob/main/d
   Python console of SlicerAstro).
 - More settings of the base image (resolution, encoder, frame rate, ...): the
   environment variables in the Selkies documentation.
+- Virtual reality (AstroVR) with the WiVRn server of the same machine: start
+  WiVRn first, then add
+  `-e PUID=$(id -u) -e PGID=$(id -g) -v /run/user/$(id -u)/wivrn:/opt/wivrn-ipc:ro -v /var/lib/flatpak/app/io.github.wivrn.wivrn/current/active/files:/opt/wivrn:ro`
+  (see the guide). `root/etc/s6-overlay/s6-rc.d/init-slicerastro`
+  links the socket into the desktop and sets `XR_RUNTIME_JSON`.
 
 Build
 -----
