@@ -19,6 +19,8 @@ The application contains everything it needs and works offline:
 
 SlicerAstro 2.0 is built on the current 3D Slicer (5.13) with Qt 6.
 
+![The AstroWorkbench with the HI cube WEIN069: channel map, position-velocity slice and 3D view](https://raw.githubusercontent.com/Punzo/SlicerAstro/main/docs/_static/AstroWorkbench.png)
+
 Download
 --------
 
@@ -56,11 +58,23 @@ Setup and use:
 [Virtual reality](https://github.com/Punzo/SlicerAstro/blob/main/docs/user_guide/virtual_reality.md)
 in the SlicerAstro documentation.
 
+<table>
+<tr>
+<td width="50%"><img src="https://raw.githubusercontent.com/Punzo/SlicerAstro/main/docs/images/astrovr_scene.webp" alt="AstroVR: WEIN069 in the orb, under the Milky Way"></td>
+<td width="50%"><img src="https://raw.githubusercontent.com/Punzo/SlicerAstro/main/docs/images/astrovr_mask.webp" alt="AstroVR: the SoFiA mask of WEIN069 in the orb"></td>
+</tr>
+</table>
+
 Documentation
 -------------
 
 - [SlicerAstro documentation](https://github.com/Punzo/SlicerAstro): user
   guide of the extension and of the AstroWorkbench.
+- [Tutorials](https://github.com/Punzo/SlicerAstro/blob/main/docs/tutorials/index.md):
+  step by step on the WEIN069 sample, from the first cube to the moment maps,
+  3DBarolo and virtual reality.
+- [Python scripting](https://github.com/Punzo/SlicerAstro/blob/main/docs/user_guide/scripting.md):
+  run the modules, turn the 3D view and make movies from Python.
 - [BUILD.md](BUILD.md): building the application from source.
 
 Citing
