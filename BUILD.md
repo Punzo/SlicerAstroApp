@@ -29,12 +29,16 @@ for your platform (compiler, CMake 3.28 or newer, Git, Qt).
 
 - Qt 6.8 or newer (the CI uses Qt 6.11) from the Qt online installer, with
   the Qt 5 Compatibility, Qt Svg, Qt State Machine and Qt Multimedia modules
-  (Qt WebEngine is not needed).
+  (Qt WebEngine is not needed). Qt Multimedia plays the music of AstroVR
+  (`Slicer_BUILD_MULTIMEDIA_SUPPORT`, on); the packages include its backends
+  (`plugins/multimedia`) with the FFmpeg libraries of Qt and the Qt Quick
+  libraries that the FFmpeg backend loads.
 - Linux: the X11/OpenGL development packages listed in the 3D Slicer
   instructions, `libcrypt-dev` (Python 3.12) and `patchelf` (the OpenVR
   library of the virtual reality support). The Linux packages are built
   on Ubuntu 22.04 and run on Linux distributions with glibc 2.35 or newer
-  (Ubuntu 22.04, Debian 12 and newer).
+  (Ubuntu 22.04, Debian 12 and newer) and the PulseAudio client library
+  (`libpulse0`, for Qt Multimedia: on every desktop, also with PipeWire).
 - Windows: Visual Studio 2022 and NSIS 3 (installer).
 - macOS: Xcode command line tools; build with
   `LDFLAGS=-Wl,-headerpad_max_install_names` in the environment (room for the

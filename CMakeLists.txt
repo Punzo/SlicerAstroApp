@@ -23,7 +23,7 @@ if(NOT DEFINED slicersources_SOURCE_DIR)
   # Download Slicer sources and set variables slicersources_SOURCE_DIR and slicersources_BINARY_DIR
   FetchContent_Populate(slicersources
     GIT_REPOSITORY ${EP_GIT_PROTOCOL}://github.com/Punzo/Slicer
-    GIT_TAG        a5245a151b85461d1b2f1dcfcad12e032199c859 # slicerastro-app
+    GIT_TAG        c2520605c89f0624c8a3e634dc52ed9d16848275 # slicerastro-app
     GIT_PROGRESS   1
     )
 else()
@@ -112,7 +112,8 @@ option(Slicer_BUILD_LEGACY_CLI                  "Build application with legacy C
 option(Slicer_BUILD_DICOM_SUPPORT               "Build application with DICOM support"                OFF)
 option(Slicer_BUILD_DIFFUSION_SUPPORT           "Build application with Diffusion support"            OFF)
 option(Slicer_BUILD_EXTENSIONMANAGER_SUPPORT    "Build application with ExtensionManager support"     OFF)
-option(Slicer_BUILD_MULTIMEDIA_SUPPORT          "Build application with Qt Multimedia support"        OFF)
+# ON: the music of AstroVR (QSoundEffect) and the Qt Multimedia wrapping of PythonQt
+option(Slicer_BUILD_MULTIMEDIA_SUPPORT          "Build application with Qt Multimedia support"        ON)
 option(Slicer_BUILD_MULTIVOLUME_SUPPORT         "Build application with MultiVolume support"          OFF)
 option(Slicer_BUILD_PARAMETERSERIALIZER_SUPPORT "Build application with parameter serializer support" OFF)
 # ON: the Python modules load their .ui files with the designer plugins of the
@@ -255,7 +256,7 @@ if(NOT APPLE)
   endforeach()
 endif()
 slicerastroapp_add_extension(SlicerAstro
-  Punzo/SlicerAstro d07ec63d53e5de6ecc156427fde16a57cb06a39c) # main
+  Punzo/SlicerAstro dbad2d07de324c2169e95eead589ae007766b40c) # main
 
 #-----------------------------------------------------------------------------
 # Add Slicer sources

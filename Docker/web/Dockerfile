@@ -28,10 +28,12 @@ ENV TITLE=SlicerAstro \
     PIXELFLUX_WAYLAND=false \
     RESTART_APP=true
 
-# Libraries of the package not in the base image
+# Libraries of the package not in the base image (libpulse0: Qt Multimedia,
+# also in the base image for the sound of the page)
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
       libpcre2-16-0 \
+      libpulse0 \
       libxcb-cursor0 \
       libxcb-xinerama0 && \
     apt-get clean && \
