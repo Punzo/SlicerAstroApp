@@ -1,0 +1,33 @@
+// SlicerAstro in the web browser, in GitHub Codespaces: the web image
+// (Docker/web) in a codespace of the visitor. The page of the codespace opens
+// by itself: SlicerAstro on its desktop, rendered on the CPU (no GPU).
+//
+// The port is private to the owner of the codespace (GitHub sign-in), so the
+// page has no password of its own.
+{
+  "name": "SlicerAstro in the web browser",
+  // the last preview release (latest: the last stable release)
+  "image": "ghcr.io/punzo/slicerastroappweb:preview",
+  // the init of the image (the desktop, the web page and SlicerAstro), not
+  // the idle command of the dev containers
+  "overrideCommand": false,
+  "runArgs": ["--shm-size=1g"],
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb"
+  },
+  // 3001: the web page over HTTPS all the way: the browser to Codespaces
+  // (https://<codespace>-3001.app.github.dev, the certificate of GitHub), then
+  // Codespaces to the container (the self-signed certificate of the image)
+  "forwardPorts": [3001],
+  "portsAttributes": {
+    "3001": {
+      "label": "SlicerAstro",
+      "protocol": "https",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "otherPortsAttributes": {
+    "onAutoForward": "ignore"
+  }
+}
