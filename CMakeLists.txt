@@ -272,7 +272,7 @@ if(NOT APPLE)
   endforeach()
 endif()
 slicerastroapp_add_extension(SlicerAstro
-  Punzo/SlicerAstro c3138fcef9b02e82c04a5fbf4a519f808af8fce7) # main
+  Punzo/SlicerAstro aeb117f6b73a51660d01796239602174f3d3914c) # main
 
 #-----------------------------------------------------------------------------
 # Add Slicer sources
