@@ -86,6 +86,13 @@ mark_as_superbuild(Slicer_MAIN_PROJECT_FORCED_WC_LAST_CHANGED_DATE:STRING)
 # Application bundle identifier for macOS
 if(APPLE)
   set(Slicer_MACOSX_BUNDLE_GUI_IDENTIFIER "nl.rug.astro.slicerastro")
+  # hdiutil of the DMG package: the wrapper of the application (longer
+  # retries of the detach, Spotlight off, a log), in place of the one of 3D
+  # Slicer, which SlicerCPack.cmake sets only when this is not defined
+  set(CPACK_COMMAND_HDIUTIL "/bin/sh ${CMAKE_CURRENT_SOURCE_DIR}/Utilities/cpack-hdiutil.sh" CACHE STRING
+    "hdiutil command of the CPack DragNDrop generator")
+  mark_as_advanced(CPACK_COMMAND_HDIUTIL)
+  mark_as_superbuild(CPACK_COMMAND_HDIUTIL:STRING)
 endif()
 
 # Installation folder and admin account requirement for Windows
