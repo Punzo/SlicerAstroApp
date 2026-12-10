@@ -37,6 +37,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QSaveFile>
+#include <QSettings>
 #include <QSplashScreen>
 #include <QStandardPaths>
 #include <QWidget>
@@ -276,6 +277,27 @@ bool HasArgument(int argc, char* argv[], const char* argument)
 }
 
 //----------------------------------------------------------------------------
+// The recent files of the home page of SlicerAstro: up to 50 (the most of 3D
+// Slicer, Settings > General) in place of 10. New settings get 50 from
+// DefaultSettings.ini; the settings of before, which kept the 10 written by
+// 3D Slicer, get 50 once (a number chosen by the user stays).
+void RaiseRecentFiles()
+{
+  QSettings settings;
+  const QString raised = "SlicerAstro/RecentFilesRaised";
+  if (settings.value(raised).toBool())
+    {
+    return;
+    }
+  const QString key = "RecentlyLoadedFiles/NumberToKeep";
+  if (!settings.contains(key) || settings.value(key).toInt() == 10)
+    {
+    settings.setValue(key, 50);
+    }
+  settings.setValue(raised, true);
+}
+
+//----------------------------------------------------------------------------
 int SlicerAppMain(int argc, char* argv[])
 {
   typedef qSlicerAstroAppMainWindow SlicerMainWindowType;
@@ -313,6 +335,8 @@ int SlicerAppMain(int argc, char* argv[])
   InstallDesktopEntry(app);
   // Windows: the application user model id before the first window
   SetWindowsAppUserModelID();
+
+  RaiseRecentFiles();
 
   QScopedPointer<qSlicerAstroAppSplashScreen> splashScreen;
   if (showSplashScreen)
