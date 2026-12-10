@@ -6,6 +6,8 @@ streamed to the web browser ([Selkies](https://github.com/linuxserver/docker-bas
 of LinuxServer: H.264 video over a WebSocket). SlicerAstro starts by itself,
 maximized, and starts again if it is closed.
 
+![SlicerAstro in Chrome: the Workbench with WEIN069 and its SoFiA mask, streamed from a server (the address is an example)](https://raw.githubusercontent.com/Punzo/SlicerAstro/main/docs/images/web_browser.webp)
+
 Run
 ---
 
