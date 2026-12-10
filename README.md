@@ -51,9 +51,11 @@ headset (AstroVR): the data in front of you, under the Milky Way or in your
 room (passthrough), moved and zoomed with the controllers or the bare hands,
 with masks painted in 3D. It works with OpenXR headsets (Meta Quest through
 WiVRn on Linux or Meta Horizon Link on Windows; Monado) and with SteamVR.
-It has been tested only with a Meta Quest 3: on Linux through WiVRn and on
-Windows through Meta Horizon Link (both OpenXR); the other setups are not
-tested. Virtual reality is not available on macOS.
+It has been tested only with a Meta Quest 3: on Linux through WiVRn
+(everything works) and on Windows through Meta Horizon Link (both OpenXR; on
+Windows use the controllers, the hand tracking is not fully supported).
+SteamVR was tried only briefly, and neither the controllers nor the hand
+tracking of the Quest 3 seemed to work; the other setups are not tested. Virtual reality is not available on macOS.
 Setup and use:
 [Virtual reality](https://github.com/Punzo/SlicerAstro/blob/main/docs/user_guide/virtual_reality.md)
 in the SlicerAstro documentation.

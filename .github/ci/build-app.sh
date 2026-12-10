@@ -103,17 +103,24 @@ if command -v ccache > /dev/null; then
 fi
 
 # package (tar.gz on Linux, NSIS installer on Windows, DMG on macOS); on macOS
-# the log of the hdiutil wrapper (Utilities/cpack-hdiutil.sh) is printed: CPack
+# the log of the hdiutil wrapper (Utilities/cpack-hdiutil.sh) is printed as it
+# grows, so that it is in the job log even when the job runs out of time: CPack
 # hides the output of hdiutil
 export SLICERASTROAPP_HDIUTIL_LOG="$WORK/cpack-hdiutil.log"
-rm -f "$SLICERASTROAPP_HDIUTIL_LOG"
+: > "$SLICERASTROAPP_HDIUTIL_LOG"
+tail_pid=
+if [ "$(uname)" = Darwin ]; then
+  tail -n +1 -f "$SLICERASTROAPP_HDIUTIL_LOG" &
+  tail_pid=$!
+fi
 package_status=0
 cmake --build "$BUILD/Slicer-build" --config Release --target package || package_status=$?
+if [ -n "$tail_pid" ]; then
+  sleep 1
+  kill "$tail_pid" 2>/dev/null || true
+fi
 if [ -s "$SLICERASTROAPP_HDIUTIL_LOG" ]; then
-  echo "::group::hdiutil (DMG)"
-  cat "$SLICERASTROAPP_HDIUTIL_LOG"
-  echo "::endgroup::"
-  notice "DMG" "$(grep -E 'detach .*(done|failed)' "$SLICERASTROAPP_HDIUTIL_LOG" | tail -1)"
+  notice "DMG" "$(grep -E 'detach .*(done|failed)|time limit' "$SLICERASTROAPP_HDIUTIL_LOG" | tail -1)"
 fi
 if [ "$package_status" -ne 0 ]; then
   exit "$package_status"
