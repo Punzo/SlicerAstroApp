@@ -269,7 +269,8 @@ jobs:
 
   # SlicerAstro in the web browser (Docker/web): the image of the Linux
   # package, smoke-tested; pushed to ghcr.io only for the release tags
-  # (ghcr.io/<owner>/slicerastroappweb:<version>, and latest for vX.Y.Z).
+  # (ghcr.io/<owner>/slicerastroappweb:<version>, and latest for a stable
+  # release vX.Y.Z, preview for a preview release vX.Y.Z-YYYY-MM-DD).
   web:
     needs: linux
     runs-on: ubuntu-24.04
@@ -315,11 +316,14 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker tag slicerastroappweb:ci "$image:$version"
           docker push "$image:$version"
-          # latest: the stable releases only (not e.g. v2.0.0-rc1)
+          # latest: the last stable release; preview: the last preview release
           if [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            docker tag slicerastroappweb:ci "$image:latest"
-            docker push "$image:latest"
+            channel=latest
+          else
+            channel=preview
           fi
+          docker tag slicerastroappweb:ci "$image:$channel"
+          docker push "$image:$channel"
           echo "::notice title=Web image::$image:$version"
 
       # the image as a file of the release too (docker load), without the
@@ -370,8 +374,18 @@ jobs:
           fi
           version=${GITHUB_REF_NAME#v}
           owner=${GITHUB_REPOSITORY_OWNER,,}
+          # as 3D Slicer: vX.Y.Z = Stable release; vX.Y.Z-YYYY-MM-DD = Preview
+          # release (a GitHub pre-release; build-app.sh checks the tag)
+          title="SlicerAstro $version"
+          kind=
+          prerelease=
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            title="$title (Preview)"
+            kind="Preview release: the latest features, not yet a stable release. "
+            prerelease=--prerelease
+          fi
           cat > notes.md <<NOTES
-          SlicerAstro $version for Linux, Windows and macOS (arm64 and x86_64). The packages are not signed: see the README to open them.
+          ${kind}SlicerAstro $version for Linux, Windows and macOS (arm64 and x86_64). The packages are not signed: see the README to open them.
 
           ## In the web browser (Docker)
 
@@ -387,5 +401,5 @@ jobs:
           (NVIDIA GPU; Intel or AMD: \`--device /dev/dri\` instead of the second line; without a GPU: without it). Then https://localhost:3001, user \`slicerastro\` and the password. More in the [documentation](https://github.com/Punzo/SlicerAstro/blob/main/docs/user_guide/web.md).
           NOTES
           sed -i 's/^          //' notes.md
-          gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" $draft \
-            --title "SlicerAstro $version" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" $draft $prerelease \
+            --title "$title" --notes-file notes.md

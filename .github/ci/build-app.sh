@@ -40,22 +40,40 @@ if [ "$(uname)" = "Darwin" ]; then
   export LDFLAGS="${LDFLAGS:+$LDFLAGS }-Wl,-headerpad_max_install_names"
 fi
 
-# A release tag vX.Y.Z (GitHub Actions): a stable release, whose version has no
-# build date (packages SlicerAstro-X.Y.Z-<platform>); the tag must be the
-# version of the application. Other tags (e.g. v2.0.0-rc1) and the branches:
-# version with the build date.
+# Release tags (GitHub Actions), as the releases of 3D Slicer:
+# - vX.Y.Z: a Stable release, whose version has no date (packages
+#   SlicerAstro-X.Y.Z-<platform>);
+# - vX.Y.Z-YYYY-MM-DD: a Preview release, whose version keeps the date, the date
+#   of the tag (packages SlicerAstro-X.Y.Z-YYYY-MM-DD-<platform>).
+# X.Y.Z must be the version of the application; other v* tags stop the build.
+# The branches: Experimental, with the date of the last commit.
 RELEASE_TYPE=Experimental
-if [ "${GITHUB_REF_TYPE:-}" = tag ] && [[ "${GITHUB_REF_NAME:-}" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+RELEASE_ARGS=()
+tag_date=
+if [ "${GITHUB_REF_TYPE:-}" = tag ]; then
+  if [[ "${GITHUB_REF_NAME:-}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-([0-9]{4}-[0-9]{2}-[0-9]{2}))?$ ]]; then
+    tag_version=${BASH_REMATCH[1]}
+    tag_date=${BASH_REMATCH[3]}
+  else
+    echo "The tag $GITHUB_REF_NAME is not a release tag: vX.Y.Z (stable) or vX.Y.Z-YYYY-MM-DD (preview)" >&2
+    exit 1
+  fi
   properties="$SOURCE/Applications/SlicerAstroApp/slicer-application-properties.cmake"
   version=$(for part in MAJOR MINOR PATCH; do
     sed -n "/^set(VERSION_$part\$/{n;s/[^0-9]//gp;}" "$properties"
   done | paste -s -d . -)
-  if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+  if [ "$version" != "$tag_version" ]; then
     echo "The tag $GITHUB_REF_NAME is not the version of the application ($version, $properties)" >&2
     exit 1
   fi
-  RELEASE_TYPE=Stable
+  if [ -z "$tag_date" ]; then
+    RELEASE_TYPE=Stable
+  else
+    RELEASE_TYPE=Preview
+    RELEASE_ARGS=(-DSlicer_MAIN_PROJECT_FORCED_WC_LAST_CHANGED_DATE:STRING="$tag_date")
+  fi
 fi
+notice "Release type" "$RELEASE_TYPE${tag_date:+ ($tag_date)}"
 
 BUILD="$WORK/build"
 start=$SECONDS
@@ -65,6 +83,7 @@ cmake -S "$SOURCE" -B "$BUILD" \
   -DQt6_DIR:PATH="$Qt6_DIR" \
   -DBUILD_TESTING:BOOL=OFF \
   -DSlicer_RELEASE_TYPE:STRING=$RELEASE_TYPE \
+  ${RELEASE_ARGS[@]+"${RELEASE_ARGS[@]}"} \
   ${EXTRA_CMAKE_ARGS:-}
 
 if [ -n "${BUILD_TIME_LIMIT:-}" ]; then

@@ -118,15 +118,23 @@ makes a GitHub release with the packages, once all the platforms succeed:
 - or published directly when the repository variable `AUTO_RELEASE` is
   `true` (Settings > Secrets and variables > Actions > Variables).
 
-A tag `vX.Y.Z` is a stable release: it must be the version of the
-application (`Applications/SlicerAstroApp/slicer-application-properties.cmake`),
-and the packages are named `SlicerAstro-X.Y.Z-<platform>`. The other tags (e.g.
-`v2.0.0-rc1`) and the branches add the build date to the version
-(`SlicerAstro-X.Y.Z-<date>-<platform>`).
+There are two kinds of release, as for 3D Slicer:
+
+- **Stable**: a tag `vX.Y.Z` (e.g. `v2.0.0`). The version has no date, and the
+  packages are named `SlicerAstro-X.Y.Z-<platform>`.
+- **Preview**: a tag `vX.Y.Z-YYYY-MM-DD` (e.g. `v2.0.0-2026-12-11`, the date
+  of the day). The version keeps the date, the date of the tag
+  (`SlicerAstro-X.Y.Z-YYYY-MM-DD-<platform>`), and the GitHub release is a
+  pre-release titled "SlicerAstro X.Y.Z-YYYY-MM-DD (Preview)".
+
+`X.Y.Z` must be the version of the application
+(`Applications/SlicerAstroApp/slicer-application-properties.cmake`); other `v*`
+tags stop the build. The branches build with the date of the last commit.
 
 The web image ([Docker/web](Docker/web/README.md): the Linux package in the
-browser) is built and smoke-tested by every run; the `v*` tags push it to
-ghcr.io (`ghcr.io/punzo/slicerastroappweb:X.Y.Z`, and `latest` for `vX.Y.Z`).
+browser) is built and smoke-tested by every run; the release tags push it to
+ghcr.io as `ghcr.io/punzo/slicerastroappweb:<version>`, and as `latest` (the
+last stable release) or `preview` (the last preview release).
 
 What the application adds to the extension
 ------------------------------------------

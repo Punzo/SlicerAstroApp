@@ -74,6 +74,15 @@ endif()
 include(SlicerInitializeBuildType)
 include(SlicerInitializeReleaseType)
 
+# Date of the version of a Preview release (YYYY-MM-DD; .github/ci/build-app.sh
+# takes it from a tag vX.Y.Z-YYYY-MM-DD), instead of the date of the last
+# commit. The inner build of 3D Slicer reads it (SlicerVersion.cmake), but
+# 3D Slicer does not pass it there.
+set(Slicer_MAIN_PROJECT_FORCED_WC_LAST_CHANGED_DATE "" CACHE STRING
+  "Date of the application version (YYYY-MM-DD), instead of the date of the last commit")
+mark_as_advanced(Slicer_MAIN_PROJECT_FORCED_WC_LAST_CHANGED_DATE)
+mark_as_superbuild(Slicer_MAIN_PROJECT_FORCED_WC_LAST_CHANGED_DATE:STRING)
+
 # Application bundle identifier for macOS
 if(APPLE)
   set(Slicer_MACOSX_BUNDLE_GUI_IDENTIFIER "nl.rug.astro.slicerastro")
