@@ -45,6 +45,9 @@ jobs:
       CCACHE_DIR: /mnt/work/ccache
     steps:
       - uses: actions/checkout@v4
+        with:
+          # the whole history: the revision of the application is its commit count
+          fetch-depth: 0
 
       - name: Disk space
         run: |
@@ -131,6 +134,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # the whole history: the revision of the application is its commit count
+          fetch-depth: 0
           path: S
 
       - name: Qt
@@ -210,6 +215,9 @@ jobs:
       EXTRA_CMAKE_ARGS: "-DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=14.0 -DCMAKE_OSX_ARCHITECTURES:STRING=${{ matrix.arch }}"
     steps:
       - uses: actions/checkout@v4
+        with:
+          # the whole history: the revision of the application is its commit count
+          fetch-depth: 0
 
       - name: Qt
         uses: jurplel/install-qt-action@v4
