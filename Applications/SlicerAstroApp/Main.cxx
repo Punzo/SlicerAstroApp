@@ -39,13 +39,16 @@
 #include <QSaveFile>
 #include <QSplashScreen>
 #include <QStandardPaths>
+#include <QWidget>
 
 // STD includes
 #include <cstring>
 #include <iostream>
+#include <string>
+#include <utility>
 #include <vector>
 
-#if defined(_WIN32) && !defined(Slicer_BUILD_WIN32_CONSOLE)
+#ifdef _WIN32
 # ifndef NOMINMAX
 #  define NOMINMAX
 # endif
@@ -53,6 +56,13 @@
 #  define WIN32_LEAN_AND_MEAN
 # endif
 # include <windows.h>
+# include <objbase.h>  // IID_PPV_ARGS
+# include <propsys.h>  // IPropertyStore
+# include <shellapi.h> // SHGetPropertyStoreForWindow
+# include <shobjidl.h> // SetCurrentProcessExplicitAppUserModelID
+# ifdef _MSC_VER
+#  pragma comment(lib, "shell32.lib")
+# endif
 #endif
 
 namespace
@@ -179,6 +189,80 @@ void InstallDesktopEntry(const qSlicerApplication& app)
 }
 
 //----------------------------------------------------------------------------
+// Windows: the taskbar matches the windows of an application to its
+// executable, SlicerAstroApp-real.exe, which the launcher (SlicerAstro.exe)
+// starts after setting the paths of the libraries: a window pinned to the
+// taskbar started SlicerAstroApp-real.exe directly, which fails
+// (CTKWidgets.dll not found). An application user model id for the process
+// (before its first window) and for the main window, with the launcher as
+// relaunch command of the main window, make a pin start the launcher and
+// group the windows of the application under the pin. One id per installed
+// version (each version is installed in its own folder, with its launcher).
+#ifdef _WIN32
+std::wstring WindowsAppUserModelID()
+{
+  QString version = QString(Slicer_MAIN_PROJECT_VERSION_FULL);
+  for (QChar& character : version)
+    {
+    if (!character.isLetterOrNumber() && character != QLatin1Char('.') && character != QLatin1Char('-'))
+      {
+      character = QLatin1Char('-');
+      }
+    }
+  return QString("KapteynAstronomicalInstitute.SlicerAstro.%1").arg(version).left(128).toStdWString();
+}
+#endif
+
+//----------------------------------------------------------------------------
+void SetWindowsAppUserModelID()
+{
+#ifdef _WIN32
+  SetCurrentProcessExplicitAppUserModelID(WindowsAppUserModelID().c_str());
+#endif
+}
+
+//----------------------------------------------------------------------------
+void SetWindowsTaskbarRelaunchCommand(const qSlicerApplication& app, QWidget* window)
+{
+#ifdef _WIN32
+  const QString launcher = QDir::cleanPath(app.launcherExecutableFilePath());
+  if (window == nullptr || launcher.isEmpty() || !QFileInfo(launcher).isFile())
+    {
+    return;
+    }
+  IPropertyStore* store = nullptr;
+  if (FAILED(SHGetPropertyStoreForWindow(reinterpret_cast<HWND>(window->winId()), IID_PPV_ARGS(&store))))
+    {
+    qWarning("SlicerAstro: the relaunch command of the taskbar is not set");
+    return;
+    }
+  // the System.AppUserModel properties (propkey.h), the id set last
+  const GUID appUserModel = {0x9F4C2855, 0x9F79, 0x4B39, {0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3}};
+  const std::wstring path = QDir::toNativeSeparators(launcher).toStdWString();
+  const std::pair<DWORD, std::wstring> properties[] = {
+    {2, L"\"" + path + L"\""},                     // RelaunchCommand
+    {3, path + L",0"},                             // RelaunchIconResource
+    {4, app.applicationName().toStdWString()},     // RelaunchDisplayNameResource
+    {5, WindowsAppUserModelID()},                  // ID
+  };
+  for (const auto& property : properties)
+    {
+    const PROPERTYKEY key = {appUserModel, property.first};
+    PROPVARIANT value = {};
+    value.vt = VT_LPWSTR;
+    // copied by the store
+    value.pwszVal = const_cast<LPWSTR>(property.second.c_str());
+    store->SetValue(key, value);
+    }
+  store->Commit();
+  store->Release();
+#else
+  Q_UNUSED(app);
+  Q_UNUSED(window);
+#endif
+}
+
+//----------------------------------------------------------------------------
 bool HasArgument(int argc, char* argv[], const char* argument)
 {
   for (int index = 1; index < argc; index++)
@@ -227,6 +311,8 @@ int SlicerAppMain(int argc, char* argv[])
   // id before the first window (the application id on Wayland)
   QGuiApplication::setDesktopFileName("slicerastro");
   InstallDesktopEntry(app);
+  // Windows: the application user model id before the first window
+  SetWindowsAppUserModelID();
 
   QScopedPointer<qSlicerAstroAppSplashScreen> splashScreen;
   if (showSplashScreen)
@@ -264,6 +350,8 @@ int SlicerAppMain(int argc, char* argv[])
     {
     QString windowTitle = QString("%1 %2").arg(Slicer_MAIN_PROJECT_APPLICATION_DISPLAY_NAME).arg(Slicer_MAIN_PROJECT_VERSION_FULL);
     window->setWindowTitle(windowTitle);
+    // Windows: a pin of the window on the taskbar starts the launcher
+    SetWindowsTaskbarRelaunchCommand(app, window.data());
     }
 
   return app.exec();
