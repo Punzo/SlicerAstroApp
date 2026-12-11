@@ -57,7 +57,7 @@ Windows use the controllers, the hand tracking is not fully supported).
 SteamVR was tried only briefly, and neither the controllers nor the hand
 tracking of the Quest 3 seemed to work; the other setups are not tested. Virtual reality is not available on macOS.
 Setup and use:
-[Virtual reality](https://github.com/Punzo/SlicerAstro/blob/main/docs/user_guide/virtual_reality.md)
+[Virtual reality](https://slicerastro.readthedocs.io/en/latest/user_guide/virtual_reality.html)
 in the SlicerAstro documentation.
 
 <table>
@@ -70,12 +70,12 @@ in the SlicerAstro documentation.
 Documentation
 -------------
 
-- [SlicerAstro documentation](https://github.com/Punzo/SlicerAstro): user
+- [SlicerAstro documentation](https://slicerastro.readthedocs.io): user
   guide of the extension and of the AstroWorkbench.
-- [Tutorials](https://github.com/Punzo/SlicerAstro/blob/main/docs/tutorials/index.md):
+- [Tutorials](https://slicerastro.readthedocs.io/en/latest/tutorials/index.html):
   step by step on the WEIN069 sample, from the first cube to the moment maps,
   3DBarolo and virtual reality.
-- [Python scripting](https://github.com/Punzo/SlicerAstro/blob/main/docs/user_guide/scripting.md):
+- [Python scripting](https://slicerastro.readthedocs.io/en/latest/user_guide/scripting.html):
   run the modules, turn the 3D view and make movies from Python.
 - [BUILD.md](BUILD.md): building the application from source.
 
