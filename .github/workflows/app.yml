@@ -397,16 +397,7 @@ jobs:
 
           ## In the web browser (Docker)
 
-          SlicerAstro on a Linux machine, used from the web browser: \`ghcr.io/$owner/slicerastroappweb:$version\`, or the file \`SlicerAstroAppWeb-$version.docker.tar.gz\` of this release (\`docker load -i SlicerAstroAppWeb-$version.docker.tar.gz\`: the image \`slicerastroappweb:$version\`).
-
-          \`\`\`bash
-          docker run -d --name slicerastro --shm-size=1g -p 3001:3001 \\
-            --runtime nvidia --gpus all --device /dev/nvidia-modeset \\
-            -e PASSWORD=<password> -v slicerastro-config:/config \\
-            ghcr.io/$owner/slicerastroappweb:$version
-          \`\`\`
-
-          (NVIDIA GPU; Intel or AMD: \`--device /dev/dri\` instead of the second line; without a GPU: without it). Then https://localhost:3001, user \`slicerastro\` and the password. More in the [documentation](https://slicerastro.readthedocs.io/en/latest/user_guide/web.html).
+          SlicerAstro on a Linux machine, used from the web browser: the image \`ghcr.io/$owner/slicerastroappweb:$version\`, or the file \`SlicerAstroAppWeb-$version.docker.tar.gz\` of this release. How to run it: [SlicerAstro in the web browser](https://slicerastro.readthedocs.io/en/latest/user_guide/web.html).
           NOTES
           sed -i 's/^          //' notes.md
           gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" $draft $prerelease \
