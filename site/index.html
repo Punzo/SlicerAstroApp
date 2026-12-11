@@ -56,11 +56,12 @@ p { margin: 0 0 12px; }
 /* header */
 header { position: sticky; top: 0; z-index: 10; background: rgba(11, 15, 26, .82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 header .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 19px; }
+.brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; white-space: nowrap; color: var(--text); font-weight: 700; font-size: 19px; }
 .brand:hover { color: var(--text); text-decoration: none; }
 .brand img { width: 30px; height: 30px; }
 nav { display: flex; gap: 22px; margin-left: auto; }
-nav a { color: var(--muted); font-weight: 500; font-size: 15px; }
+nav a { color: var(--muted); font-weight: 500; font-size: 15px; white-space: nowrap; }
+nav .short { display: none; }
 nav a:hover { color: var(--text); text-decoration: none; }
 
 /* hero */
@@ -135,6 +136,12 @@ footer a { color: var(--muted); }
   .vr, footer .cols { grid-template-columns: 1fr; }
   nav a.hide-small { display: none; }
 }
+@media (max-width: 480px) {
+  header .wrap { gap: 16px; }
+  nav { gap: 16px; }
+  nav .long { display: none; }
+  nav .short { display: inline; }
+}
 </style>
 </head>
 <body>
@@ -146,7 +153,7 @@ footer a { color: var(--muted); }
     <nav>
       <a href="#download">Download</a>
       <a class="hide-small" href="#features">Features</a>
-      <a href="https://slicerastro.readthedocs.io">Documentation</a>
+      <a href="https://slicerastro.readthedocs.io"><span class="long">Documentation</span><span class="short">Docs</span></a>
       <a class="hide-small" href="https://github.com/Punzo/SlicerAstro">GitHub</a>
     </nav>
   </div>
