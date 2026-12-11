@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SlicerAstro — download</title>
+<meta name="description" content="SlicerAstro: interactive 3D visualisation and analysis of astronomical data cubes and images (FITS), in particular of neutral hydrogen (HI) and other spectral-line observations. Download for Linux, Windows and macOS.">
+<link rel="icon" href="images/icon.png">
+<meta property="og:title" content="SlicerAstro">
+<meta property="og:description" content="Interactive 3D visualisation and analysis of astronomical data cubes. Download for Linux, Windows and macOS.">
+<meta property="og:image" content="https://raw.githubusercontent.com/Punzo/SlicerAstro/main/docs/_static/AstroWorkbench.png">
+<style>
+@font-face { font-family: "Atkinson Next"; src: url("fonts/AtkinsonHyperlegibleNext-Regular.ttf"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Atkinson Next"; src: url("fonts/AtkinsonHyperlegibleNext-Medium.ttf"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Atkinson Next"; src: url("fonts/AtkinsonHyperlegibleNext-SemiBold.ttf"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Atkinson Next"; src: url("fonts/AtkinsonHyperlegibleNext-Bold.ttf"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Atkinson Mono"; src: url("fonts/AtkinsonHyperlegibleMono-Regular.ttf"); font-weight: 400; font-display: swap; }
+
+/* the dark theme of SlicerAstro (qSlicerAstroTheme) */
+:root {
+  --bg: #0B0F1A; --panel: #111726; --raised: #182033; --hover: #202A42;
+  --line: #26304A; --line-strong: #34405F;
+  --text: #E7EBF3; --muted: #A9B3C8; --subtle: #8592AC;
+  --accent: #F2B24C; --accent-hover: #F6C26C; --on-accent: #1B1306;
+  --accent-soft: rgba(242, 178, 76, .14); --data: #4FD1E0; --data-soft: rgba(79, 209, 224, .14);
+  --view: #070A12;
+  --radius: 14px;
+  --body: "Atkinson Next", system-ui, sans-serif;
+  --mono: "Atkinson Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 var(--body); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { color: var(--accent-hover); text-decoration: underline; }
+img { max-width: 100%; height: auto; display: block; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+.mono { font-family: var(--mono); }
+.overline { font: 500 13px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--subtle); }
+h1, h2, h3 { line-height: 1.2; margin: 0; }
+h2 { font-size: 34px; font-weight: 700; margin: 10px 0 14px; }
+h3 { font-size: 19px; font-weight: 600; }
+p { margin: 0 0 12px; }
+.lead { font-size: 20px; color: var(--muted); max-width: 720px; }
+
+/* the stars behind the page */
+.sky { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(1px 1px at 12% 18%, #fff8 50%, transparent 51%), radial-gradient(1px 1px at 72% 12%, #fff6 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 35% 62%, #fff5 50%, transparent 51%), radial-gradient(1px 1px at 88% 48%, #fff7 50%, transparent 51%),
+    radial-gradient(1px 1px at 55% 30%, #fff4 50%, transparent 51%), radial-gradient(1.5px 1.5px at 20% 80%, #fff4 50%, transparent 51%),
+    radial-gradient(1px 1px at 92% 86%, #fff6 50%, transparent 51%), radial-gradient(1px 1px at 46% 92%, #fff3 50%, transparent 51%),
+    radial-gradient(ellipse 900px 500px at 80% -10%, rgba(79, 209, 224, .10), transparent 70%),
+    radial-gradient(ellipse 700px 500px at 0% 20%, rgba(242, 178, 76, .07), transparent 70%), var(--bg); }
+
+/* header */
+header { position: sticky; top: 0; z-index: 10; background: rgba(11, 15, 26, .82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+header .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 19px; }
+.brand:hover { color: var(--text); text-decoration: none; }
+.brand img { width: 30px; height: 30px; }
+nav { display: flex; gap: 22px; margin-left: auto; }
+nav a { color: var(--muted); font-weight: 500; font-size: 15px; }
+nav a:hover { color: var(--text); text-decoration: none; }
+
+/* hero */
+.hero { padding: 72px 0 40px; display: grid; grid-template-columns: 1fr; gap: 40px; }
+.hero h1 { font-size: 48px; font-weight: 700; letter-spacing: -.01em; margin: 0 0 18px; max-width: 900px; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font: 500 13px/1.4 var(--mono);
+  border: 1px solid var(--line-strong); color: var(--muted); background: var(--panel); }
+.chip.accent { color: var(--accent); border-color: rgba(242, 178, 76, .45); background: var(--accent-soft); }
+.chip.data { color: var(--data); border-color: rgba(79, 209, 224, .4); background: var(--data-soft); }
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 28px 0 10px; }
+.btn { display: inline-flex; align-items: center; gap: 12px; padding: 14px 22px; border-radius: 12px; font: 600 17px/1.2 var(--body);
+  border: 1px solid var(--line-strong); color: var(--text); background: var(--raised); cursor: pointer; }
+.btn:hover { background: var(--hover); color: var(--text); text-decoration: none; }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); box-shadow: 0 8px 30px rgba(242, 178, 76, .25); }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn small { display: block; font: 500 12.5px/1.3 var(--mono); opacity: .8; margin-top: 3px; }
+.btn svg { width: 22px; height: 22px; flex: none; }
+.note { color: var(--subtle); font-size: 14.5px; }
+.shot { border-radius: var(--radius); border: 1px solid var(--line-strong); overflow: hidden; background: var(--view);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .02); }
+
+/* preview notice */
+.notice { display: flex; gap: 14px; align-items: flex-start; padding: 16px 20px; margin: 6px 0 0; border-radius: 12px;
+  border: 1px solid rgba(242, 178, 76, .35); background: var(--accent-soft); color: var(--text); font-size: 15.5px; max-width: 860px; }
+.notice b { color: var(--accent); }
+.notice[hidden] { display: none; }
+
+section { padding: 64px 0; }
+section.alt { background: rgba(17, 23, 38, .6); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+
+/* downloads */
+.grid { display: grid; gap: 18px; }
+.downloads { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 26px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; display: flex; flex-direction: column; gap: 10px; }
+.card.current { border-color: rgba(242, 178, 76, .6); box-shadow: 0 0 0 1px rgba(242, 178, 76, .25); }
+.card .os { display: flex; align-items: center; gap: 12px; }
+.card .os svg { width: 30px; height: 30px; color: var(--text); }
+.card .file { font: 400 13px/1.4 var(--mono); color: var(--subtle); word-break: break-all; }
+.card .how { font-size: 14.5px; color: var(--muted); flex: 1; }
+.card .btn { justify-content: center; padding: 11px 16px; font-size: 15.5px; }
+.card.current .btn { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+pre { margin: 0; padding: 14px 16px; border-radius: 10px; background: var(--view); border: 1px solid var(--line); overflow-x: auto;
+  font: 400 13.5px/1.55 var(--mono); color: var(--muted); }
+.also { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-top: 22px; }
+
+/* features */
+.features { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); margin-top: 28px; }
+.feature { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.feature img { aspect-ratio: 16 / 9; object-fit: cover; object-position: center top; width: 100%; background: var(--view); border-bottom: 1px solid var(--line); }
+.feature div { padding: 18px 20px 20px; }
+.feature p { color: var(--muted); font-size: 15.5px; margin: 8px 0 0; }
+
+/* virtual reality */
+.vr { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; }
+.vr ul { padding-left: 20px; color: var(--muted); }
+.vr li { margin: 4px 0; }
+
+footer { border-top: 1px solid var(--line); padding: 40px 0 56px; color: var(--subtle); font-size: 14.5px; }
+footer .cols { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 30px; }
+footer h3 { font-size: 14px; color: var(--text); margin-bottom: 10px; font-family: var(--mono); font-weight: 400; letter-spacing: .1em; text-transform: uppercase; }
+footer ul { list-style: none; padding: 0; margin: 0; }
+footer li { margin: 6px 0; }
+footer a { color: var(--muted); }
+
+@media (max-width: 860px) {
+  .hero h1 { font-size: 36px; }
+  .vr, footer .cols { grid-template-columns: 1fr; }
+  nav a.hide-small { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="sky"></div>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="images/icon.png" alt="">SlicerAstro</a>
+    <nav>
+      <a href="#download">Download</a>
+      <a class="hide-small" href="#features">Features</a>
+      <a href="https://slicerastro.readthedocs.io">Documentation</a>
+      <a class="hide-small" href="https://github.com/Punzo/SlicerAstro">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Interactive 3D visualisation and analysis of spectral-line data cubes</h1>
+      <p class="lead">SlicerAstro is a free, open-source application for astronomical data cubes and images (FITS), in particular of neutral hydrogen (HI) and other spectral-line observations. It is built on <a href="https://www.slicer.org">3D Slicer</a>.</p>
+      <div class="badges">
+        <span class="chip">Linux</span><span class="chip">Windows</span><span class="chip">macOS</span>
+        <span class="chip data">FITS · WCS</span><span class="chip data">Virtual Observatory</span><span class="chip">BSD-3-Clause</span>
+      </div>
+      <div class="cta">
+        <a class="btn primary" id="main-download" href="https://github.com/Punzo/SlicerAstroApp/releases">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span><span id="main-label">Download SlicerAstro</span><small id="main-version">all platforms</small></span>
+        </a>
+        <a class="btn" href="#download">Other platforms</a>
+        <a class="btn" href="https://slicerastro.readthedocs.io/en/latest/tutorials/index.html">Tutorials</a>
+      </div>
+      <p class="note" id="release-line">Free download from the GitHub releases of SlicerAstroApp.</p>
+    </div>
+    <div class="shot"><img src="https://raw.githubusercontent.com/Punzo/SlicerAstro/main/docs/_static/AstroWorkbench.png" alt="The AstroWorkbench of SlicerAstro with the HI cube WEIN069: channel map, position-velocity slice and 3D view" width="1627" height="1000"></div>
+  </div>
+
+  <section class="alt" id="download">
+    <div class="wrap">
+      <div class="overline">Download</div>
+      <h2 id="download-title">SlicerAstro</h2>
+      <div class="notice" id="preview-notice" hidden>
+        <div><b>This is a Preview release.</b> SlicerAstro 2.0 was developed in my free time, with the help of LLMs. It has been tested on Linux and Windows, but there may still be bugs: please report any issue in the <a href="https://github.com/Punzo/SlicerAstro/issues">SlicerAstro issue tracker</a>.</div>
+      </div>
+      <div class="grid downloads">
+        <div class="card" data-os="linux">
+          <div class="os"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 2c-2 0-3.3 1.6-3.3 4.2 0 1.4.2 2.4-.6 3.6-1 1.5-2.7 3.4-3 5.6-.2 1.3.3 2.2.9 2.7-.4.6-.4 1.4.2 1.9.9.8 2.6.4 3.6 1.1.9.6 2.6.6 3.5 0 1-.7 2.7-.3 3.6-1.1.6-.5.6-1.3.2-1.9.6-.5 1.1-1.4.9-2.7-.3-2.2-2-4.1-3-5.6-.8-1.2-.6-2.2-.6-3.6C15.8 3.6 14.5 2 12.5 2Zm-1.4 3.4c.5 0 .8.5.8 1.1s-.3 1.1-.8 1.1-.8-.5-.8-1.1.3-1.1.8-1.1Zm2.8 0c.5 0 .8.5.8 1.1s-.3 1.1-.8 1.1-.8-.5-.8-1.1.3-1.1.8-1.1ZM12.5 8.6c.9 0 2 .5 2 1s-1.1 1-2 1-2-.5-2-1 1.1-1 2-1Z"/></svg><h3>Linux</h3></div>
+          <div class="file">x86_64 · .tar.gz</div>
+          <div class="how">Extract the archive and run <span class="mono">SlicerAstro</span>. At its first start it adds itself to the applications of the desktop.</div>
+          <a class="btn" href="https://github.com/Punzo/SlicerAstroApp/releases">Download</a>
+        </div>
+        <div class="card" data-os="windows">
+          <div class="os"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.4 4.5v7H3v-6Zm8.4-1.1L21 3v8.5h-9.6V4.4ZM3 12.5h7.4v7L3 18.5v-6Zm8.4 0H21V21l-9.6-1.4v-7.1Z"/></svg><h3>Windows</h3></div>
+          <div class="file">x86_64 · installer .exe</div>
+          <div class="how">Run the installer (no administrator rights needed). The package is not signed: in "Windows protected your PC" choose <i>More info</i> › <i>Run anyway</i>.</div>
+          <a class="btn" href="https://github.com/Punzo/SlicerAstroApp/releases">Download</a>
+        </div>
+        <div class="card" data-os="mac-arm">
+          <div class="os"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6-.1 0-2.5-1-2.5-3.8ZM14.2 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3Z"/></svg><h3>macOS · Apple silicon</h3></div>
+          <div class="file">arm64 (M1 and later) · .dmg</div>
+          <div class="how">Drag SlicerAstro into <i>Applications</i>. The package is not signed: right-click the application, <i>Open</i>, then <i>Open</i> again.</div>
+          <a class="btn" href="https://github.com/Punzo/SlicerAstroApp/releases">Download</a>
+        </div>
+        <div class="card" data-os="mac-intel">
+          <div class="os"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6-.1 0-2.5-1-2.5-3.8ZM14.2 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3Z"/></svg><h3>macOS · Intel</h3></div>
+          <div class="file">x86_64 · .dmg</div>
+          <div class="how">Drag SlicerAstro into <i>Applications</i>. The package is not signed: right-click the application, <i>Open</i>, then <i>Open</i> again.</div>
+          <a class="btn" href="https://github.com/Punzo/SlicerAstroApp/releases">Download</a>
+        </div>
+      </div>
+      <p class="note" style="margin-top:16px">Everything is included: the SlicerAstro modules, CFITSIO, WCSLIB, ERFA, FFTW, 3DBarolo and the Python packages astropy, pyvo and astroquery. Virtual reality on Linux and Windows. <a href="https://slicerastro.readthedocs.io/en/latest/user_guide/installation.html">Installation guide</a> · <a href="https://github.com/Punzo/SlicerAstroApp/releases">All releases</a></p>
+
+      <div class="grid also">
+        <div class="card">
+          <h3>In the web browser (Docker)</h3>
+          <div class="how">SlicerAstro runs on a Linux machine, next to the data, and is used from the web browser. <a href="https://slicerastro.readthedocs.io/en/latest/user_guide/web.html">Guide</a></div>
+          <pre id="docker-cmd">docker run -d --name slicerastro \
+  --shm-size=1g -p 3001:3001 \
+  -e PASSWORD=&lt;password&gt; \
+  -v slicerastro-config:/config \
+  ghcr.io/punzo/slicerastroappweb:preview</pre>
+        </div>
+        <div class="card">
+          <h3>In 3D Slicer (extension)</h3>
+          <div class="how">If you already work in 3D Slicer, the SlicerAstro extension adds the modules and the AstroWorkbench to it, next to the other extensions. The application above gives the complete experience. <a href="https://slicerastro.readthedocs.io/en/latest/user_guide/installation.html">How to install</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="overline">Features</div>
+      <h2>From the first cube to a kinematic model</h2>
+      <p class="lead">The AstroWorkbench puts the datasets, the spectral axis and the analysis around the views. Every step has a tutorial on the WEIN069 sample data.</p>
+      <div class="grid features">
+        <div class="feature"><img loading="lazy" src="https://raw.githubusercontent.com/Punzo/SlicerAstro/main/docs/images/hero_3d.webp" alt="Volume rendering of WEIN069"><div><h3>3D rendering</h3><p>Volume rendering and surfaces at noise levels, with the sky orientation and the beam; channel maps and position-velocity slices next to it.</p></div></div>
+        <div class="feature"><img loading="lazy" src="https://raw.githubusercontent.com/Punzo/SlicerAstro/main/docs/images/workbench_mask.webp" alt="A SoFiA mask of WEIN069"><div><h3>Masks and sources</h3><p>SoFiA masks and catalogues, sources painted and edited in 2D and 3D, statistics of each source.</p></div></div>
+        <div class="feature"><img loading="lazy" src="https://raw.githubusercontent.com/Punzo/SlicerAstro/main/docs/images/workbench_moments.webp" alt="Moment maps of WEIN069"><div><h3>Moments, profiles, PV diagrams</h3><p>Smoothing on the CPU or the GPU, moment maps, integrated spectra, position-velocity slices and diagrams along any path.</p></div></div>
+        <div class="feature"><img loading="lazy" src="https://raw.githubusercontent.com/Punzo/SlicerAstro/main/docs/images/workbench_model.webp" alt="A 3DBarolo model of WEIN069"><div><h3>Kinematic models</h3><p>Tilted-ring models fitted with 3DBarolo: rotation curves, model cubes and residuals, compared with the data in the views.</p></div></div>
+        <div class="feature"><img loading="lazy" src="https://raw.githubusercontent.com/Punzo/SlicerAstro/main/docs/images/workbench_reproject_mosaic.webp" alt="A mosaic of the Antennae"><div><h3>Reprojection and mosaics</h3><p>Regridding on the sky and in frequency or velocity, celestial and spectral frames, flux-conserving resampling, common beams and mosaics.</p></div></div>
+        <div class="feature"><img loading="lazy" src="https://raw.githubusercontent.com/Punzo/SlicerAstro/main/docs/images/sky_results.webp" alt="Sky search results for NGC 4038"><div><h3>Virtual Observatory</h3><p>Search ALMA, CASDA, ESO, CADC and more around a target, download cubes or cutouts, and exchange data with TOPCAT, Aladin and DS9 through SAMP.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="wrap vr">
+      <div class="shot"><img loading="lazy" src="https://raw.githubusercontent.com/Punzo/SlicerAstro/main/docs/images/astrovr_scene.webp" alt="AstroVR: WEIN069 in the orb, under the Milky Way"></div>
+      <div>
+        <div class="overline">AstroVR</div>
+        <h2>Step inside the cube</h2>
+        <p class="lead">Put on an OpenXR headset and the 3D view surrounds you, under the Milky Way.</p>
+        <ul>
+          <li>Grab, turn and scale the data with the controllers or bare hands.</li>
+          <li>Paint and erase masks, and measure distances and velocities in 3D.</li>
+          <li>A panel at your left hand for the view, the masks and the session.</li>
+          <li>Linux (WiVRn) and Windows (Meta Horizon Link); tested with a Meta Quest 3.</li>
+        </ul>
+        <p><a href="https://slicerastro.readthedocs.io/en/latest/tutorials/astrovr.html">AstroVR tutorial →</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <div>
+      <a class="brand" href="#"><img src="images/icon.png" alt="">SlicerAstro</a>
+      <p style="margin-top:14px">If you use SlicerAstro, please cite: Punzo, D., van der Hulst, J. M., Roerdink, J. B. T. M., Fillion-Robin, J. C., Yu, L. 2017, <i>SlicerAstro: a 3-D interactive visual analytics tool for HI data</i>, Astronomy and Computing, 19, 45 (<a href="https://arxiv.org/abs/1703.06651">arXiv:1703.06651</a>).</p>
+      <p>Free and open source (BSD-3-Clause), built on <a href="https://www.slicer.org">3D Slicer</a>.</p>
+    </div>
+    <div>
+      <h3>Learn</h3>
+      <ul>
+        <li><a href="https://slicerastro.readthedocs.io">Documentation</a></li>
+        <li><a href="https://slicerastro.readthedocs.io/en/latest/tutorials/index.html">Tutorials</a></li>
+        <li><a href="https://slicerastro.readthedocs.io/en/latest/user_guide/scripting.html">Python scripting</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Project</h3>
+      <ul>
+        <li><a href="https://github.com/Punzo/SlicerAstro">SlicerAstro on GitHub</a></li>
+        <li><a href="https://github.com/Punzo/SlicerAstroApp">SlicerAstroApp on GitHub</a></li>
+        <li><a href="https://github.com/Punzo/SlicerAstro/issues">Report an issue</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+// The packages of the newest release of SlicerAstroApp (GitHub API, no key):
+// the buttons link the files directly; without the API they keep the link
+// to the releases page.
+(function () {
+  const PATTERNS = {
+    "linux": /linux-amd64\.tar\.gz$/i,
+    "windows": /win-amd64\.exe$/i,
+    "mac-arm": /macosx-arm64\.dmg$/i,
+    "mac-intel": /macosx-(amd64|x86_64)\.dmg$/i,
+  };
+  const NAMES = { "linux": "Linux", "windows": "Windows", "mac-arm": "macOS (Apple silicon)", "mac-intel": "macOS (Intel)" };
+
+  function detect() {
+    const ua = navigator.userAgent;
+    if (/Windows/i.test(ua)) return "windows";
+    if (/Mac OS X|Macintosh/i.test(ua) && !/iPhone|iPad/i.test(ua)) return "mac-arm";
+    if (/Linux|X11/i.test(ua) && !/Android/i.test(ua)) return "linux";
+    return null;
+  }
+  function size(bytes) { return (bytes / 1048576).toFixed(0) + " MB"; }
+
+  async function macArch(os) {
+    // Chromium browsers tell the architecture; Safari and Firefox do not
+    // (then Apple silicon, the Macs sold since 2020)
+    if (os !== "mac-arm" || !navigator.userAgentData || !navigator.userAgentData.getHighEntropyValues) return os;
+    try {
+      const v = await navigator.userAgentData.getHighEntropyValues(["architecture"]);
+      return v.architecture === "x86" ? "mac-intel" : "mac-arm";
+    } catch (e) { return os; }
+  }
+
+  async function main() {
+    const os = await macArch(detect());
+    if (os) document.querySelector(`.card[data-os="${os}"]`).classList.add("current");
+    let release = null;
+    try {
+      const answer = await fetch("https://api.github.com/repos/Punzo/SlicerAstroApp/releases?per_page=20");
+      const releases = await answer.json();
+      // the releases of SlicerAstroApp 2 and later (tags vX.Y.Z[-YYYY-MM-DD]; the
+      // 1.x tags of the old application have no "v")
+      release = releases.find(r => !r.draft && /^v\d/.test(r.tag_name) && r.assets.some(a => PATTERNS.linux.test(a.name)));
+    } catch (e) { /* the links stay on the releases page */ }
+    const mainLabel = document.getElementById("main-label");
+    const mainVersion = document.getElementById("main-version");
+    if (os) mainLabel.textContent = "Download for " + NAMES[os];
+    if (!release) return;
+
+    const version = release.tag_name.replace(/^v/, "");
+    const preview = release.prerelease;
+    const date = new Date(release.published_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+    document.getElementById("download-title").textContent = "SlicerAstro " + version + (preview ? " (Preview)" : "");
+    document.getElementById("release-line").innerHTML =
+      `${preview ? "Preview release" : "Stable release"} ${version}, ${date} · <a href="${release.html_url}">release notes</a>`;
+    document.getElementById("preview-notice").hidden = !preview;
+    document.getElementById("docker-cmd").textContent = document.getElementById("docker-cmd").textContent.replace(":preview", ":" + version);
+
+    for (const [key, pattern] of Object.entries(PATTERNS)) {
+      const asset = release.assets.find(a => pattern.test(a.name));
+      if (!asset) continue;
+      const card = document.querySelector(`.card[data-os="${key}"]`);
+      const button = card.querySelector(".btn");
+      button.href = asset.browser_download_url;
+      button.textContent = "Download · " + size(asset.size);
+      card.querySelector(".file").textContent = asset.name;
+      if (key === os) {
+        document.getElementById("main-download").href = asset.browser_download_url;
+        mainVersion.textContent = version + (preview ? " Preview" : "") + " · " + size(asset.size);
+      }
+    }
+    if (!os) mainVersion.textContent = version + (preview ? " Preview" : "");
+  }
+  main();
+})();
+</script>
+</body>
+</html>

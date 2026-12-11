@@ -15,9 +15,9 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
-    paths-ignore: ["**.md"]
+    paths-ignore: ["**.md", "site/**", ".github/workflows/site.yml"]
   pull_request:
-    paths-ignore: ["**.md"]
+    paths-ignore: ["**.md", "site/**", ".github/workflows/site.yml"]
 
 concurrency:
   group: app-${{ github.ref }}

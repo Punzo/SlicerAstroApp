@@ -24,6 +24,9 @@ SlicerAstro 2.0 is built on the current 3D Slicer (5.13) with Qt 6.
 Download
 --------
 
+Download page: <https://www.davidepunzo.com/SlicerAstroApp/> (the package
+for your system, the other platforms and the web image).
+
 Packages for Windows, Linux and macOS are attached to the
 [releases](https://github.com/Punzo/SlicerAstroApp/releases) of this
 repository.
