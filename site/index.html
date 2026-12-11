@@ -321,10 +321,35 @@ footer a { color: var(--muted); }
   }
   function size(bytes) { return (bytes / 1048576).toFixed(0) + " MB"; }
 
+  // The graphics chip tells the kind of Mac in all browsers (Safari and
+  // Firefox say "Intel Mac OS X" also on Apple silicon): ASTC textures exist
+  // only on the GPUs of Apple silicon; the name of the GPU (Apple M…, or
+  // Intel, AMD Radeon, NVIDIA) when the browser gives it. No WebGL, or a
+  // software renderer: the architecture of Chromium browsers, else Apple
+  // silicon.
+  function macGPU() {
+    try {
+      const gl = document.createElement("canvas").getContext("webgl");
+      if (!gl) return null;
+      const info = gl.getExtension("WEBGL_debug_renderer_info");
+      const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) || "") : "";
+      // software renderers (no GPU: they decode ASTC too) tell nothing
+      if (/SwiftShader|llvmpipe|softpipe|Software/i.test(renderer)) return null;
+      if (/Intel|AMD|Radeon|NVIDIA|GeForce/i.test(renderer)) return "mac-intel";
+      if (/Apple M\d/i.test(renderer) || gl.getExtension("WEBGL_compressed_texture_astc")) return "mac-arm";
+      // a GPU without ASTC (Safari names every GPU "Apple GPU"): Intel
+      return "mac-intel";
+    } catch (e) { /* no WebGL */ }
+    return null;
+  }
+
   async function macArch(os) {
-    // Chromium browsers tell the architecture; Safari and Firefox do not
-    // (then Apple silicon, the Macs sold since 2020)
-    if (os !== "mac-arm" || !navigator.userAgentData || !navigator.userAgentData.getHighEntropyValues) return os;
+    if (os !== "mac-arm") return os;
+    const gpu = macGPU();
+    if (gpu) return gpu;
+    // Chromium browsers tell the architecture of the CPU; otherwise Apple
+    // silicon (the Macs sold since 2020)
+    if (!navigator.userAgentData || !navigator.userAgentData.getHighEntropyValues) return os;
     try {
       const v = await navigator.userAgentData.getHighEntropyValues(["architecture"]);
       return v.architecture === "x86" ? "mac-intel" : "mac-arm";
