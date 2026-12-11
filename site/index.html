@@ -64,7 +64,9 @@ nav a { color: var(--muted); font-weight: 500; font-size: 15px; }
 nav a:hover { color: var(--text); text-decoration: none; }
 
 /* hero */
-.hero { padding: 72px 0 40px; display: grid; grid-template-columns: 1fr; gap: 40px; }
+.hero { padding-top: 72px; padding-bottom: 40px; display: grid; grid-template-columns: 1fr; gap: 40px; }
+.hero-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 48px; align-items: center; }
+.hero-logo { width: 300px; height: auto; filter: drop-shadow(0 0 48px rgba(93, 127, 224, .35)); }
 .hero h1 { font-size: 48px; font-weight: 700; letter-spacing: -.01em; margin: 0 0 18px; max-width: 900px; }
 .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font: 500 13px/1.4 var(--mono);
@@ -128,6 +130,8 @@ footer a { color: var(--muted); }
 
 @media (max-width: 860px) {
   .hero h1 { font-size: 36px; }
+  .hero-top { grid-template-columns: 1fr; gap: 0; }
+  .hero-logo { order: -1; width: 120px; margin-bottom: 16px; }
   .vr, footer .cols { grid-template-columns: 1fr; }
   nav a.hide-small { display: none; }
 }
@@ -138,7 +142,7 @@ footer a { color: var(--muted); }
 
 <header>
   <div class="wrap">
-    <a class="brand" href="#"><img src="images/icon.png" alt="">SlicerAstro</a>
+    <a class="brand" href="#"><img src="images/logo.svg" alt="">SlicerAstro</a>
     <nav>
       <a href="#download">Download</a>
       <a class="hide-small" href="#features">Features</a>
@@ -150,6 +154,7 @@ footer a { color: var(--muted); }
 
 <main>
   <div class="wrap hero">
+    <div class="hero-top">
     <div>
       <h1>Interactive 3D visualisation and analysis of spectral-line data cubes</h1>
       <p class="lead">SlicerAstro is a free, open-source application for astronomical data cubes and images (FITS), in particular of neutral hydrogen (HI) and other spectral-line observations. It is built on <a href="https://www.slicer.org">3D Slicer</a>.</p>
@@ -166,6 +171,8 @@ footer a { color: var(--muted); }
         <a class="btn" href="https://slicerastro.readthedocs.io/en/latest/tutorials/index.html">Tutorials</a>
       </div>
       <p class="note" id="release-line">Free download from the GitHub releases of SlicerAstroApp.</p>
+    </div>
+    <img class="hero-logo" src="images/logo.svg" alt="" width="128" height="128">
     </div>
     <div class="shot"><img src="https://raw.githubusercontent.com/Punzo/SlicerAstro/main/docs/_static/AstroWorkbench.png" alt="The AstroWorkbench of SlicerAstro with the HI cube WEIN069: channel map, position-velocity slice and 3D view" width="1627" height="1000"></div>
   </div>
@@ -261,7 +268,7 @@ footer a { color: var(--muted); }
 <footer>
   <div class="wrap cols">
     <div>
-      <a class="brand" href="#"><img src="images/icon.png" alt="">SlicerAstro</a>
+      <a class="brand" href="#"><img src="images/logo.svg" alt="">SlicerAstro</a>
       <p style="margin-top:14px">If you use SlicerAstro, please cite: Punzo, D., van der Hulst, J. M., Roerdink, J. B. T. M., Fillion-Robin, J. C., Yu, L. 2017, <i>SlicerAstro: a 3-D interactive visual analytics tool for HI data</i>, Astronomy and Computing, 19, 45 (<a href="https://arxiv.org/abs/1703.06651">arXiv:1703.06651</a>).</p>
       <p>Free and open source (BSD-3-Clause), built on <a href="https://www.slicer.org">3D Slicer</a>.</p>
     </div>
