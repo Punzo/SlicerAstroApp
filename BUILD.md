@@ -111,8 +111,8 @@ Release
 -------
 
 The CI (`.github/workflows/app.yml`) builds the 4 packages on every push.
-A tag `v<version>` (e.g. `git tag v2.0.0 && git push origin v2.0.0`) also
-makes a GitHub release with the packages, once all the platforms succeed:
+A tag `v<version>` (see *Making a release* below) also makes a GitHub
+release with the packages, once all the platforms succeed:
 
 - a draft, to check and publish by hand on the releases page;
 - or published directly when the repository variable `AUTO_RELEASE` is
@@ -135,6 +135,43 @@ The web image ([Docker/web](Docker/web/README.md): the Linux package in the
 browser) is built and smoke-tested by every run; the release tags push it to
 ghcr.io as `ghcr.io/punzo/slicerastroappweb:<version>`, and as `latest` (the
 last stable release) or `preview` (the last preview release).
+
+**Making a release**
+
+1. Tag the commit you tested, on `main`, with an annotated tag, and push only
+   that tag (`git push --tags` would push every local tag):
+
+   ```bash
+   git checkout main && git pull
+   git log --oneline -1          # the commit to release
+   git tag -a v2.0.0-2026-12-11 -m "SlicerAstro 2.0.0 Preview (2026-12-11)"
+   git push origin v2.0.0-2026-12-11
+   ```
+
+   To tag another commit, give its hash after the tag name.
+2. Follow the run of the tag in the Actions tab, or with
+   `gh run list -R Punzo/SlicerAstroApp -L 3` and
+   `gh run watch <run id> -R Punzo/SlicerAstroApp`.
+3. The first time only: the web image package on ghcr.io is private when the
+   CI creates it. Make it public on GitHub (the package page, Package settings >
+   Change visibility > Public), so that `docker pull` works without logging in.
+
+Create the tag with git, not from the "Draft a new release" page of GitHub:
+that page makes the release at once, and the release job of the tag then
+fails because the release exists.
+
+To move a tag to another commit, do it only before its release exists: cancel
+the run of the tag, then
+
+```bash
+git push origin :refs/tags/v2.0.0-2026-12-11   # delete the tag on GitHub
+git tag -d v2.0.0-2026-12-11                   # delete the local tag
+git tag -a v2.0.0-2026-12-11 <commit> -m "SlicerAstro 2.0.0 Preview (2026-12-11)"
+git push origin v2.0.0-2026-12-11
+```
+
+Never move the tag of a published release: make a new release (for a Preview,
+the tag with the date of the day).
 
 What the application adds to the extension
 ------------------------------------------
