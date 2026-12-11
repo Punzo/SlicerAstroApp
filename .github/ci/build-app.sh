@@ -87,9 +87,13 @@ cmake -S "$SOURCE" -B "$BUILD" \
   ${EXTRA_CMAKE_ARGS:-}
 
 if [ -n "${BUILD_TIME_LIMIT:-}" ]; then
-  # GNU timeout (Homebrew coreutils on macOS: gtimeout)
-  TIMEOUT=$(command -v gtimeout || command -v timeout)
-  "$TIMEOUT" --signal=TERM "${BUILD_TIME_LIMIT}m" cmake --build "$BUILD" --config Release -j "$JOBS" || {
+  # GNU timeout; on macOS (no coreutils) the perl version of this folder
+  if TIMEOUT=$(command -v gtimeout || command -v timeout); then
+    TIMEOUT=("$TIMEOUT")
+  else
+    TIMEOUT=(perl "$(cd "$(dirname "$0")" && pwd)/timeout.pl")
+  fi
+  "${TIMEOUT[@]}" --signal=TERM "${BUILD_TIME_LIMIT}m" cmake --build "$BUILD" --config Release -j "$JOBS" || {
     status=$?
     [ $status -eq 124 ] && echo "== build stopped at the time limit (${BUILD_TIME_LIMIT} min): run again"
     exit $status

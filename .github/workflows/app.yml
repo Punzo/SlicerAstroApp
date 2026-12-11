@@ -233,22 +233,29 @@ jobs:
           cache: true
 
       - name: Tools
-        # Homebrew can hang while it updates itself on some runners (seen on
-        # macos-15-intel): no update, a time limit, one retry
-        timeout-minutes: 20
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-          HOMEBREW_NO_INSTALL_CLEANUP: "1"
-          HOMEBREW_NO_ENV_HINTS: "1"
+        # ninja and ccache: the universal binaries of their releases (no
+        # Homebrew: brew install hung for hours on macos-15-intel); the time
+        # limits of the scripts use .github/ci/timeout.pl (no coreutils)
+        timeout-minutes: 10
         run: |
-          for attempt in 1 2; do
-            # no timeout command before coreutils: the alarm of perl
-            if perl -e 'alarm shift; exec @ARGV' 480 brew install ccache ninja coreutils; then
-              exit 0
-            fi
-            echo "brew install failed or timed out (attempt $attempt)"
-          done
-          exit 1
+          set -euo pipefail
+          tools="$WORK/tools"
+          mkdir -p "$tools/bin"
+          fetch() {
+            curl -fsSL --retry 5 --retry-all-errors --connect-timeout 20 --max-time 300 -o "$tools/$1" "$2"
+            echo "$3  $tools/$1" | shasum -a 256 -c -
+          }
+          fetch ninja-mac.zip https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-mac.zip \
+            c99048673aa765960a99cf10c6ddb9f1fad506099ff0a0e137ad8960a88f321b
+          unzip -o -q "$tools/ninja-mac.zip" -d "$tools/bin"
+          fetch ccache.tar.gz https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-darwin.tar.gz \
+            de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72
+          tar -xzf "$tools/ccache.tar.gz" -C "$tools" ccache-4.14.4-darwin/ccache
+          mv "$tools/ccache-4.14.4-darwin/ccache" "$tools/bin/ccache"
+          chmod +x "$tools/bin/ninja" "$tools/bin/ccache"
+          echo "$tools/bin" >> "$GITHUB_PATH"
+          "$tools/bin/ninja" --version
+          "$tools/bin/ccache" --version | head -1
 
       - name: Restore the compiler cache
         uses: actions/cache/restore@v4

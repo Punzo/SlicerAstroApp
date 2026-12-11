@@ -10,9 +10,13 @@ WORK=$(mkdir -p "$2" && cd "$2" && pwd)
 CI_DIR="$(cd "$(dirname "$0")" && pwd)"
 SCRIPT="$CI_DIR/smoke_test.py"
 REAL_HOME=$HOME
-# time limits (GNU timeout; Homebrew coreutils on macOS: gtimeout)
+# time limits (GNU timeout; on macOS, without coreutils, the perl version of
+# this folder)
 TIMEOUT=$(command -v gtimeout || command -v timeout || true)
-limit() { if [ -n "$TIMEOUT" ]; then "$TIMEOUT" --signal=KILL "$@"; else shift; "$@"; fi; }
+limit() {
+  if [ -n "$TIMEOUT" ]; then "$TIMEOUT" --signal=KILL "$@"
+  else perl "$CI_DIR/timeout.pl" --signal=KILL "$@"; fi
+}
 # no dialog of the leaks of VTK objects at exit on Windows (it waits for a
 # click), the messages of Qt on the standard error also on macOS
 export DASHBOARD_TEST_FROM_CTEST=1 QT_FORCE_STDERR_LOGGING=1
