@@ -406,7 +406,7 @@ jobs:
             ghcr.io/$owner/slicerastroappweb:$version
           \`\`\`
 
-          (NVIDIA GPU; Intel or AMD: \`--device /dev/dri\` instead of the second line; without a GPU: without it). Then https://localhost:3001, user \`slicerastro\` and the password. More in the [documentation](https://github.com/Punzo/SlicerAstro/blob/main/docs/user_guide/web.md).
+          (NVIDIA GPU; Intel or AMD: \`--device /dev/dri\` instead of the second line; without a GPU: without it). Then https://localhost:3001, user \`slicerastro\` and the password. More in the [documentation](https://slicerastro.readthedocs.io/en/latest/user_guide/web.html).
           NOTES
           sed -i 's/^          //' notes.md
           gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" $draft $prerelease \
