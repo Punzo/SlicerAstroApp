@@ -385,15 +385,13 @@ jobs:
           # as 3D Slicer: vX.Y.Z = Stable release; vX.Y.Z-YYYY-MM-DD = Preview
           # release (a GitHub pre-release; build-app.sh checks the tag)
           title="SlicerAstro $version"
-          kind=
           prerelease=
           if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             title="$title (Preview)"
-            kind="Preview release: the latest features, not yet a stable release. "
             prerelease=--prerelease
           fi
           cat > notes.md <<NOTES
-          ${kind}SlicerAstro $version for Linux, Windows and macOS (arm64 and x86_64). The packages are not signed: see the README to open them.
+          SlicerAstro $version for Linux, Windows and macOS (arm64 and x86_64). The packages are not signed: see the README to open them.
 
           ## In the web browser (Docker)
 
