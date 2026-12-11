@@ -49,17 +49,22 @@ verified": right-click (or Ctrl-click) the application, choose *Open*, then
 Virtual reality
 ---------------
 
-On Linux and Windows, SlicerAstro shows a 3D view in a virtual reality
-headset (AstroVR): the data in front of you, under the Milky Way or in your
-room (passthrough), moved and zoomed with the controllers or the bare hands,
-with masks painted in 3D. It works with OpenXR headsets (Meta Quest through
-WiVRn on Linux or Meta Horizon Link on Windows; Monado) and with SteamVR.
-It has been tested only with a Meta Quest 3: on Linux through WiVRn
-(everything works) and on Windows through Meta Horizon Link (both OpenXR; on
-Windows use the controllers, the hand tracking is not fully supported).
-SteamVR was tried only briefly, and neither the controllers nor the hand
-tracking of the Quest 3 seemed to work; the other setups are not tested. Virtual reality is not available on macOS.
-Setup and use:
+AstroVR shows the 3D view of SlicerAstro in a virtual reality headset. The
+data float in front of you, under the Milky Way or in your own room
+(passthrough): move and zoom them with the controllers or your bare hands,
+and paint masks in 3D.
+
+AstroVR runs on Linux and Windows (not on macOS), with OpenXR runtimes
+(WiVRn, Monado, Meta Horizon Link) and with SteamVR. It has been tested only
+with a Meta Quest 3:
+
+| Setup | Status |
+|---|---|
+| Linux, WiVRn (OpenXR) | Everything works, hand tracking included |
+| Windows, Meta Horizon Link (OpenXR) | Works with the controllers; hand tracking is not fully supported |
+| Linux, SteamVR | Tried briefly: neither the controllers nor hand tracking seemed to work |
+
+Other headsets and runtimes are untested. Setup and use:
 [Virtual reality](https://slicerastro.readthedocs.io/en/latest/user_guide/virtual_reality.html)
 in the SlicerAstro documentation.
 
