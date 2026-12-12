@@ -1,6 +1,8 @@
 # Build, package and smoke-test SlicerAstroApp on Linux, Windows and macOS;
 # on a v* tag, a GitHub release with the packages (a draft published by hand,
-# or published directly when the repository variable AUTO_RELEASE is true).
+# or published directly when the repository variable AUTO_RELEASE is true);
+# if the release of the tag exists (the tag moved), its packages are replaced
+# once all the new ones are built.
 #
 # Each job builds 3D Slicer and its dependencies from source (a few hours the
 # first time on the 4 cores of a runner). The compiler cache (ccache, in the
@@ -450,5 +452,41 @@ jobs:
           SlicerAstro on a Linux machine, used from the web browser: the image \`ghcr.io/$owner/slicerastroappweb:$version\`, or the file \`SlicerAstroAppWeb-$version.docker.tar.gz\` of this release. How to run it: [SlicerAstro in the web browser](https://slicerastro.readthedocs.io/en/latest/user_guide/web.html).
           NOTES
           sed -i 's/^          //' notes.md
-          gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" $publish \
-            --title "$title" --notes-file notes.md
+          tag=$GITHUB_REF_NAME
+          repo=$GITHUB_REPOSITORY
+          if ! gh release view "$tag" --repo "$repo" > /dev/null 2>&1; then
+            gh release create "$tag" packages/* --repo "$repo" $publish \
+              --title "$title" --notes-file notes.md
+            exit 0
+          fi
+          # The release exists: a new build of the same version (the tag was
+          # moved). The old packages stay available until all the new ones are
+          # built and uploaded (as new-<name>); then each old package is
+          # deleted and the new one takes its name (the download links do not
+          # change). The title, the notes and the Latest flag are kept.
+          mkdir upload
+          for f in packages/*; do
+            mv "$f" "upload/new-$(basename "$f")"
+          done
+          gh release upload "$tag" upload/* --repo "$repo" --clobber
+          id=$(gh api "repos/$repo/releases/tags/$tag" -q .id)
+          assets() {
+            gh api --paginate "repos/$repo/releases/$id/assets" -q '.[] | "\(.id) \(.name)"'
+          }
+          assets > before.txt
+          while read -r newid name; do
+            case "$name" in new-*) ;; *) continue ;; esac
+            final=${name#new-}
+            oldid=$(awk -v n="$final" '$2 == n { print $1 }' before.txt)
+            if [ -n "$oldid" ]; then
+              gh api -X DELETE "repos/$repo/releases/assets/$oldid"
+            fi
+            gh api -X PATCH "repos/$repo/releases/assets/$newid" -f name="$final" > /dev/null
+          done < before.txt
+          # old packages that this build does not make (e.g. a renamed file)
+          while read -r oldid name; do
+            if [ ! -e "upload/new-$name" ]; then
+              gh api -X DELETE "repos/$repo/releases/assets/$oldid"
+            fi
+          done < <(assets)
+          assets
