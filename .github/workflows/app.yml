@@ -101,7 +101,9 @@ jobs:
         run: bash .github/ci/annotate-errors.sh "$WORK/build.log" "Build errors"
 
       - name: Save the compiler cache
-        if: always()
+        # main only (caches of other refs serve only that ref and fill the
+        # 10 GB quota), or a build stopped at the time limit, for its rerun
+        if: always() && (github.ref == 'refs/heads/main' || failure())
         uses: actions/cache/save@v4
         with:
           path: /mnt/work/ccache
@@ -178,7 +180,9 @@ jobs:
         run: bash S/.github/ci/annotate-errors.sh "$WORK/build.log" "Build errors"
 
       - name: Save the compiler cache
-        if: always()
+        # main only (caches of other refs serve only that ref and fill the
+        # 10 GB quota), or a build stopped at the time limit, for its rerun
+        if: always() && (github.ref == 'refs/heads/main' || failure())
         uses: actions/cache/save@v4
         with:
           path: C:/W/ccache
@@ -281,7 +285,9 @@ jobs:
         run: bash .github/ci/annotate-errors.sh "$WORK/build.log" "Build errors"
 
       - name: Save the compiler cache
-        if: always()
+        # main only (caches of other refs serve only that ref and fill the
+        # 10 GB quota), or a build stopped at the time limit, for its rerun
+        if: always() && (github.ref == 'refs/heads/main' || failure())
         uses: actions/cache/save@v4
         with:
           path: /Users/runner/work-app/ccache
@@ -296,6 +302,30 @@ jobs:
 
       - name: Smoke test of the package
         run: .github/ci/smoke-test.sh "$WORK/app/packages" "$WORK/smoke"
+
+  # main keeps only its newest compiler cache of each platform (the 10 GB
+  # quota is otherwise filled by older ones, and a platform loses its cache)
+  caches:
+    if: always() && github.ref == 'refs/heads/main'
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Delete the older compiler caches of main
+        run: |
+          for prefix in ccache-linux-jammy- ccache-windows- ccache-macos-arm64- ccache-macos-x86_64-; do
+            gh cache list --ref refs/heads/main --key "$prefix" --sort created_at --order desc \
+              --limit 100 --json id,key --jq '.[1:][] | "\(.id) \(.key)"' |
+            while read -r id key; do
+              echo "delete $key"
+              gh cache delete "$id"
+            done
+          done
 
   # SlicerAstro in the web browser (Docker/web): the image of the Linux
   # package, smoke-tested; pushed to ghcr.io only for the release tags
