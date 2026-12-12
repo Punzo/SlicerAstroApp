@@ -428,19 +428,19 @@ jobs:
           AUTO_RELEASE: ${{ vars.AUTO_RELEASE }}
         run: |
           ls -l packages
-          draft=--draft
+          publish=--draft
           if [ "$AUTO_RELEASE" = "true" ]; then
-            draft=
+            publish=--latest
           fi
           version=${GITHUB_REF_NAME#v}
           owner=${GITHUB_REPOSITORY_OWNER,,}
           # as 3D Slicer: vX.Y.Z = Stable release; vX.Y.Z-YYYY-MM-DD = Preview
-          # release (a GitHub pre-release; build-app.sh checks the tag)
+          # release (build-app.sh checks the tag). Both are GitHub's Latest
+          # release, not a pre-release: the title and the download page
+          # (site/, from the dated tag) say Preview.
           title="SlicerAstro $version"
-          prerelease=
           if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             title="$title (Preview)"
-            prerelease=--prerelease
           fi
           cat > notes.md <<NOTES
           SlicerAstro $version for Linux, Windows and macOS (arm64 and x86_64). The packages are not signed: see the README to open them.
@@ -450,5 +450,5 @@ jobs:
           SlicerAstro on a Linux machine, used from the web browser: the image \`ghcr.io/$owner/slicerastroappweb:$version\`, or the file \`SlicerAstroAppWeb-$version.docker.tar.gz\` of this release. How to run it: [SlicerAstro in the web browser](https://slicerastro.readthedocs.io/en/latest/user_guide/web.html).
           NOTES
           sed -i 's/^          //' notes.md
-          gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" $draft $prerelease \
+          gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" $publish \
             --title "$title" --notes-file notes.md
