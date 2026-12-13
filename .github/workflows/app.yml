@@ -58,8 +58,10 @@ jobs:
           df -h / /mnt
 
       - name: Libraries and tools
-        # (CMake: the one of the runner, 3.28 or newer)
+        # (CMake: the one of the runner, 3.28 or newer; the Microsoft packages of
+        # the runner are not used, and an outage of their source fails apt-get update)
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update -q
           sudo apt-get install -y -q build-essential ccache libxt-dev libssl-dev libcrypt-dev \
             libgl1-mesa-dev libglu1-mesa-dev libegl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev \
