@@ -7,15 +7,16 @@
 #       the failed jobs run again, up to 3 attempts, as when a first build stops
 #       at the time limit) and the Extension (Linux) workflow of the SlicerAstro
 #       commit of CMakeLists.txt (read only: the run must exist and pass);
-#   cd: then the Preview tag vX.Y.Z-YYYY-MM-DD (the version of the application,
-#       the date of the day, UTC) on that commit, and the SlicerAstroApp
-#       workflow of the tag: the packages and the release.
+#   cd: then the tag on that commit: vX.Y.Z-YYYY-MM-DD for a Preview (the
+#       version of the application, the date of the day, UTC), vX.Y.Z for a
+#       Stable release; and the SlicerAstroApp workflow of the tag: the
+#       packages and the release.
 # A job of GitHub stops after 6 hours: before that, the workflow starts itself
 # again (the inputs say where it was), at most 8 times.
 #
-#   release.sh <stage: ci|cd> <commit, or empty> <tag, or empty> <hop>
+#   release.sh <stage: ci|cd> <commit, or empty> <tag, or empty> <hop> [<stable: true|false>]
 set -euo pipefail
-stage=$1 sha=$2 tag=$3 hop=$4
+stage=$1 sha=$2 tag=$3 hop=$4 stable=${5:-false}
 repo=$GITHUB_REPOSITORY
 deadline=$(( $(date +%s) + 330 * 60 ))
 notice() { echo "::notice title=$1::$2"; echo "$1: $2"; }
@@ -24,7 +25,7 @@ fail() { echo "::error title=Release::$1"; exit 1; }
 next_hop() {
   [ "$hop" -lt 8 ] || fail "still waiting after $hop jobs: the release stops"
   gh workflow run release.yml -R "$repo" --ref main \
-    -f stage="$stage" -f sha="$sha" -f tag="$tag" -f hop=$(( hop + 1 ))
+    -f stage="$stage" -f sha="$sha" -f tag="$tag" -f hop=$(( hop + 1 )) -f stable="$stable"
   notice "Release" "6 hours: the workflow goes on in a new run ($stage, $sha${tag:+, $tag})"
   exit 0
 }
@@ -103,13 +104,19 @@ if [ "$stage" = ci ]; then
   version=$(for part in MAJOR MINOR PATCH; do
     git show "$sha:$properties" | sed -n "/^set(VERSION_$part\$/{n;s/[^0-9]//gp;}"
   done | paste -s -d . -)
-  tag=v$version-$(date -u +%F)
+  if [ "$stable" = true ]; then
+    tag=v$version
+    message="SlicerAstro $version"
+  else
+    tag=v$version-$(date -u +%F)
+    message="SlicerAstro $version Preview (${tag#v$version-})"
+  fi
   if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
     fail "the tag $tag exists already"
   fi
   # an annotated tag, as by hand (BUILD.md)
   object=$(gh api "repos/$repo/git/tags" -f tag="$tag" -f object="$sha" -f type=commit \
-    -f message="SlicerAstro $version Preview (${tag#v$version-})" --jq .sha)
+    -f message="$message" --jq .sha)
   gh api "repos/$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$object" > /dev/null
   notice "Release" "tag $tag on $sha"
   stage=cd

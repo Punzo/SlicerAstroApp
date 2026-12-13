@@ -146,16 +146,17 @@ last stable release) or `preview` (the last preview release).
 
 **Making a release**
 
-A Preview is made with the **Release** workflow (on GitHub: the computer can
-be off), a Stable release or a release of another commit with a tag by hand.
+A release is made with the **Release** workflow (on GitHub: the computer can
+be off), or with a tag by hand (another commit than the head of `main`).
 
-*A Preview with the Release workflow* (`.github/workflows/release.yml`, steps
-in `.github/ci/release.sh`). Start it by hand: Actions > Release > Run workflow
-(leave the inputs empty), or
+*With the Release workflow* (`.github/workflows/release.yml`, steps in
+`.github/ci/release.sh`). Start it by hand: Actions > Release > Run workflow
+(tick *Stable release* for a Stable one, leave the other inputs empty), or
 
 ```bash
-gh workflow run release.yml -R Punzo/SlicerAstroApp
-gh run list -R Punzo/SlicerAstroApp -w Release -L 3   # its run
+gh workflow run release.yml -R Punzo/SlicerAstroApp                  # a Preview
+gh workflow run release.yml -R Punzo/SlicerAstroApp -f stable=true   # a Stable release
+gh run list -R Punzo/SlicerAstroApp -w Release -L 3                  # its run
 ```
 
 It releases the head of `main`, once its CI passes:
@@ -167,10 +168,11 @@ It releases the head of `main`, once its CI passes:
    first build.
 2. The tests: the Extension (Linux) run of SlicerAstro, of the SlicerAstro
    commit of `CMakeLists.txt`. It must exist and pass (it is not run again).
-3. Then the tag `vX.Y.Z-YYYY-MM-DD` (the version of the application, the date
-   of the day, UTC; an annotated tag) on the commit, and the run of `app.yml`
-   on the tag (failed jobs again up to 3 attempts): the packages and the
-   release.
+3. Then the tag on the commit (an annotated tag; `X.Y.Z`: the version of the
+   application): `vX.Y.Z-YYYY-MM-DD` for a Preview (the date of the day,
+   UTC), `vX.Y.Z` for a Stable release (set the version first: a Stable tag
+   is made once per version). Then the run of `app.yml` on the tag (failed
+   jobs again up to 3 attempts): the packages and the release.
 
 It checks the runs every 5 minutes. A job of GitHub stops after 6 hours:
 before that, the workflow starts a new run of itself, which goes on where it
@@ -182,7 +184,8 @@ run:
 
 - the CI (steps 1 and 2): fix it, or run SlicerAstro's CI again, then start
   the workflow again;
-- the tag of the day exists already: move it by hand (below);
+- the tag exists already (a Preview of the same day, or the Stable release
+  of that version): move it by hand (below), or set a new version;
 - the run of the tag (step 3) fails 3 times: the tag stays. Run its failed
   jobs again (its page in Actions), or start the workflow for the tag only:
   `gh workflow run release.yml -R Punzo/SlicerAstroApp -f stage=cd -f sha=<commit> -f tag=<tag>`.
@@ -191,7 +194,8 @@ The workflows cost nothing while the repository is public: they use only the
 standard runners of GitHub (free for public repositories, Linux, Windows and
 macOS), not the larger runners, which are paid.
 
-*A tag by hand* (a Stable release, or another commit than the head of `main`):
+*A tag by hand* (another commit than the head of `main`, or without waiting
+for the CI):
 
 1. Tag the commit you tested (its CI passed), on `main`, with an annotated
    tag, and push only that tag (`git push --tags` would push every local
