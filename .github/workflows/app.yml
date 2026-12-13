@@ -30,7 +30,7 @@ permissions:
   contents: read
 
 env:
-  QT_VERSION: "6.11.3"
+  QT_VERSION: "6.12.1"
   CCACHE_MAXSIZE: 5G
   JOBS: 4
   # stopped in time to save the compiler cache (job limit: 6 hours)
@@ -77,8 +77,8 @@ jobs:
           target: desktop
           arch: linux_gcc_64
           modules: qt5compat qtscxml qtmultimedia
-          # Qt 6.11 on Windows: one repository per compiler (aqtinstall 3.3.0
-          # does not find it); the development version of aqtinstall
+          # Qt 6.12 (and on Windows Qt 6.11 and newer, one repository per
+          # compiler): aqtinstall 3.3.0 does not find it; its development version
           aqtsource: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
           dir: /mnt/work/qt
           cache: true
@@ -150,8 +150,8 @@ jobs:
           target: desktop
           arch: win64_msvc2022_64
           modules: qt5compat qtscxml qtmultimedia
-          # Qt 6.11 on Windows: one repository per compiler (aqtinstall 3.3.0
-          # does not find it); the development version of aqtinstall
+          # Qt 6.12 (and on Windows Qt 6.11 and newer, one repository per
+          # compiler): aqtinstall 3.3.0 does not find it; its development version
           aqtsource: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
           dir: C:/Qt
           cache: true
@@ -233,8 +233,8 @@ jobs:
           target: desktop
           arch: clang_64
           modules: qt5compat qtscxml qtmultimedia
-          # Qt 6.11 on Windows: one repository per compiler (aqtinstall 3.3.0
-          # does not find it); the development version of aqtinstall
+          # Qt 6.12 (and on Windows Qt 6.11 and newer, one repository per
+          # compiler): aqtinstall 3.3.0 does not find it; its development version
           aqtsource: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
           cache: true
 

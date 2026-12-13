@@ -11,7 +11,8 @@ set(EP_GIT_PROTOCOL "https")
 
 #-----------------------------------------------------------------------------
 # 3D Slicer sources: the slicerastro-app branch of Punzo/Slicer (upstream main
-# and the Markups measurement panel, Slicer PR #6662). For development, a local
+# with the commits of SlicerAstro: the Markups measurement panel, Slicer PR
+# #6662, packaging, VTK from Punzo/VTK; see BUILD.md). For development, a local
 # checkout: -Dslicersources_SOURCE_DIR:PATH=/path/to/Slicer
 #
 # Its VTK is the slicerastro-app branch of Punzo/VTK (slicer/VTK and the OpenXR
@@ -23,7 +24,7 @@ if(NOT DEFINED slicersources_SOURCE_DIR)
   # Download Slicer sources and set variables slicersources_SOURCE_DIR and slicersources_BINARY_DIR
   FetchContent_Populate(slicersources
     GIT_REPOSITORY ${EP_GIT_PROTOCOL}://github.com/Punzo/Slicer
-    GIT_TAG        c2520605c89f0624c8a3e634dc52ed9d16848275 # slicerastro-app
+    GIT_TAG        5d0f6b8c4f3c810ca070825e281a1d1ceedbf953 # slicerastro-app
     GIT_PROGRESS   1
     )
 else()
@@ -272,7 +273,7 @@ if(NOT APPLE)
   endforeach()
 endif()
 slicerastroapp_add_extension(SlicerAstro
-  Punzo/SlicerAstro ec2cb9bfa23a7ecdf967007b3a9de4106fcd03fd) # main
+  Punzo/SlicerAstro e18e114f34cbb3d156cba005ef3086cb1b6c95b4) # main
 
 #-----------------------------------------------------------------------------
 # Add Slicer sources

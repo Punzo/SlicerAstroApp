@@ -12,9 +12,10 @@ What is pinned (top-level `CMakeLists.txt`)
 
 | Source | Repository | Pin |
 | --- | --- | --- |
-| 3D Slicer | [Punzo/Slicer](https://github.com/Punzo/Slicer), branch `slicerastro-app`: upstream `main` and the Markups measurement panel (Slicer PR #6662) | commit SHA |
+| 3D Slicer | [Punzo/Slicer](https://github.com/Punzo/Slicer), branch `slicerastro-app`: upstream `main` with the Markups measurement panel (Slicer PR #6662), the layout set up again after loading a scene, the packaging of Qt and Qt Multimedia, the macOS bundle fixes, the spin boxes of the segment editor effects with Qt 6, and VTK from Punzo/VTK | commit SHA |
+| VTK | [Punzo/VTK](https://github.com/Punzo/VTK), branch `slicerastro-app`: the VTK of 3D Slicer with the OpenXR fixes for Linux (bare hands, passthrough); it needs the `v9.6.x` tags | pinned by `SuperBuild/External_VTK.cmake` of the Slicer branch |
 | SlicerAstro | [Punzo/SlicerAstro](https://github.com/Punzo/SlicerAstro) | commit SHA |
-| SlicerVirtualReality (Windows, Linux) | [KitwareMedical/SlicerVirtualReality](https://github.com/KitwareMedical/SlicerVirtualReality) | commit SHA |
+| SlicerVirtualReality (Windows, Linux) | [Punzo/SlicerVirtualReality](https://github.com/Punzo/SlicerVirtualReality), branch `slicerastro-app`: upstream with the bindings of bare hands (`XR_EXT_hand_interaction`) | commit SHA |
 | Python packages (astropy, pyvo, astroquery, ...) | PyPI wheels | `SuperBuild/Python/python-astro-requirements.txt` (versions and hashes) |
 
 The third-party libraries of SlicerAstro (cfitsio, WCSLIB, FFTW, ERFA,
@@ -27,7 +28,7 @@ The prerequisites of 3D Slicer: see the
 [3D Slicer build instructions](https://slicer.readthedocs.io/en/latest/developer_guide/build_instructions/index.html)
 for your platform (compiler, CMake 3.28 or newer, Git, Qt).
 
-- Qt 6.8 or newer (the CI uses Qt 6.11) from the Qt online installer, with
+- Qt 6.8 or newer (the CI uses Qt 6.12) from the Qt online installer, with
   the Qt 5 Compatibility, Qt Svg, Qt State Machine and Qt Multimedia modules
   (Qt WebEngine is not needed). Qt Multimedia plays the music of AstroVR
   (`Slicer_BUILD_MULTIMEDIA_SUPPORT`, on); the packages include its backends
@@ -52,7 +53,7 @@ git clone https://github.com/Punzo/SlicerAstroApp.git
 mkdir SlicerAstroApp-build
 cd SlicerAstroApp-build
 cmake -DCMAKE_BUILD_TYPE:STRING=Release \
-      -DQt6_DIR:PATH=/path/to/Qt/6.11.x/gcc_64/lib/cmake/Qt6 \
+      -DQt6_DIR:PATH=/path/to/Qt/6.12.x/gcc_64/lib/cmake/Qt6 \
       ../SlicerAstroApp
 make -j<number of cores>
 ```
@@ -219,7 +220,11 @@ Updating the pins
 -----------------
 
 - 3D Slicer: rebase the `slicerastro-app` branch of Punzo/Slicer on the
-  upstream `main`, push it, and set its SHA in `CMakeLists.txt`.
+  upstream `main` (drop the commits that upstream has now), push it (a
+  forced push), and set its SHA in `CMakeLists.txt`. The SlicerAstro CI
+  builds the extension against upstream 3D Slicer: its `SLICER_SHA`
+  (`.github/ci/build-extension.sh` of SlicerAstro) follows the same
+  upstream commit.
 - SlicerAstro, SlicerVirtualReality: the SHA in `CMakeLists.txt`.
 - Python packages: the versions in `Utilities/python_astro_requirements.py`,
   then `python3 Utilities/python_astro_requirements.py <pywin32-ctypes version>`
