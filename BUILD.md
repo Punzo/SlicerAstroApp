@@ -124,8 +124,13 @@ There are two kinds of release, as for 3D Slicer:
   packages are named `SlicerAstro-X.Y.Z-<platform>`.
 - **Preview**: a tag `vX.Y.Z-YYYY-MM-DD` (e.g. `v2.0.0-2026-12-11`, the date
   of the day). The version keeps the date, the date of the tag
-  (`SlicerAstro-X.Y.Z-YYYY-MM-DD-<platform>`), and the GitHub release is a
-  pre-release titled "SlicerAstro X.Y.Z-YYYY-MM-DD (Preview)".
+  (`SlicerAstro-X.Y.Z-YYYY-MM-DD-<platform>`), and the GitHub release is
+  titled "SlicerAstro X.Y.Z-YYYY-MM-DD (Preview)".
+
+Both kinds are published as the *Latest* release of GitHub, not as a
+pre-release: the title and the download page say Preview. A new release
+takes the place of the previous one as Latest; the previous one stays on the
+releases page.
 
 `X.Y.Z` must be the version of the application
 (`Applications/SlicerAstroApp/slicer-application-properties.cmake`); other `v*`
@@ -138,40 +143,60 @@ last stable release) or `preview` (the last preview release).
 
 **Making a release**
 
-1. Tag the commit you tested, on `main`, with an annotated tag, and push only
-   that tag (`git push --tags` would push every local tag):
-
-   ```bash
-   git checkout main && git pull
-   git log --oneline -1          # the commit to release
-   git tag -a v2.0.0-2026-12-11 -m "SlicerAstro 2.0.0 Preview (2026-12-11)"
-   git push origin v2.0.0-2026-12-11
-   ```
-
-   To tag another commit, give its hash after the tag name.
-2. Follow the run of the tag in the Actions tab, or with
-   `gh run list -R Punzo/SlicerAstroApp -L 3` and
-   `gh run watch <run id> -R Punzo/SlicerAstroApp`.
+1. Tag the commit you tested (its CI passed), on `main`, with an annotated
+   tag, and push only that tag (`git push --tags` would push every local
+   tag). Do not tag a commit whose message contains `[skip ci]`: GitHub then
+   runs no workflow for the tag, not even the release.
+2. Follow the run of the tag in the Actions tab, or with `gh` (below). The
+   release is made once all the platforms succeed.
 3. The first time only: the web image package on ghcr.io is private when the
    CI creates it. Make it public on GitHub (the package page, Package settings >
    Change visibility > Public), so that `docker pull` works without logging in.
+
+A new Preview, with the date of the day (here 2026-12-13):
+
+```bash
+git checkout main && git pull
+git log --oneline -3                     # the commit to release, and its CI:
+gh run list -R Punzo/SlicerAstroApp -L 3
+git tag -a v2.0.0-2026-12-13 -m "SlicerAstro 2.0.0 Preview (2026-12-13)"
+git push origin v2.0.0-2026-12-13
+gh run list -R Punzo/SlicerAstroApp -L 3 # the run of the tag
+gh run watch <run id> -R Punzo/SlicerAstroApp
+gh release view v2.0.0-2026-12-13 -R Punzo/SlicerAstroApp   # once it is done
+```
+
+A Stable release (the version of `slicer-application-properties.cmake`, no
+date):
+
+```bash
+git tag -a v2.0.0 -m "SlicerAstro 2.0.0"
+git push origin v2.0.0
+```
+
+To tag another commit than the last one, give its hash after the tag name
+(`git tag -a v2.0.0-2026-12-13 95fc9d3 -m "..."`).
 
 Create the tag with git, not from the "Draft a new release" page of GitHub:
 that page makes the release at once, and the release job of the tag then
 fails because the release exists.
 
-To move a tag to another commit, do it only before its release exists: cancel
-the run of the tag, then
+**Moving a tag** to another commit (e.g. a fix of the day, released under the
+same Preview): the run of the moved tag builds everything again; if the
+release of the tag exists, its packages are replaced only once all the new
+ones are built (until then the release keeps the previous ones; if a platform
+fails, none is replaced). The web image on ghcr.io is pushed earlier, as soon
+as the Linux package and its smoke test succeed.
 
 ```bash
-git push origin :refs/tags/v2.0.0-2026-12-11   # delete the tag on GitHub
-git tag -d v2.0.0-2026-12-11                   # delete the local tag
-git tag -a v2.0.0-2026-12-11 <commit> -m "SlicerAstro 2.0.0 Preview (2026-12-11)"
-git push origin v2.0.0-2026-12-11
+gh run list -R Punzo/SlicerAstroApp -L 3           # cancel a run of the tag still running
+git tag -f -a v2.0.0-2026-12-13 <commit> -m "SlicerAstro 2.0.0 Preview (2026-12-13)"
+git push -f origin refs/tags/v2.0.0-2026-12-13
 ```
 
-Never move the tag of a published release: make a new release (for a Preview,
-the tag with the date of the day).
+Prefer a new Preview (the tag with the date of the day) when the release has
+been downloaded already: a moved tag replaces packages that users have, with
+the same name.
 
 What the application adds to the extension
 ------------------------------------------
