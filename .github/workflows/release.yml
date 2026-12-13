@@ -1,8 +1,6 @@
 # A release by hand, once the CI passes: Actions > Release > Run workflow, or
 # gh workflow run release.yml -R Punzo/SlicerAstroApp (a Preview; a Stable
-# release: -f stable=true). .github/ci/release.sh: the steps. The other inputs
-# are for the runs that the workflow starts itself after 6 hours: leave them
-# empty.
+# release: -f stable=true). .github/ci/release.sh: the steps.
 name: Release
 
 on:
@@ -12,18 +10,9 @@ on:
         description: Stable release (vX.Y.Z, no date), not a Preview
         type: boolean
         default: false
-      stage:
-        description: Stage (ci, then cd)
-        default: ci
-      sha:
-        description: Commit (empty = the head of main)
+      resume:
+        description: "Internal: leave empty (filled in by the workflow when it continues after 6 hours)"
         default: ""
-      tag:
-        description: Tag (set by the cd stage)
-        default: ""
-      hop:
-        description: Run of the release (1 = the first)
-        default: "1"
 
 concurrency:
   group: release
@@ -43,9 +32,6 @@ jobs:
       - name: CI, tag and CD
         env:
           GH_TOKEN: ${{ github.token }}
-          STAGE: ${{ inputs.stage }}
-          SHA: ${{ inputs.sha }}
-          TAG: ${{ inputs.tag }}
-          HOP: ${{ inputs.hop }}
           STABLE: ${{ inputs.stable }}
-        run: .github/ci/release.sh "$STAGE" "$SHA" "$TAG" "$HOP" "$STABLE"
+          RESUME: ${{ inputs.resume }}
+        run: .github/ci/release.sh "$STABLE" "$RESUME"

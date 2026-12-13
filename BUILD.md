@@ -151,7 +151,7 @@ be off), or with a tag by hand (another commit than the head of `main`).
 
 *With the Release workflow* (`.github/workflows/release.yml`, steps in
 `.github/ci/release.sh`). Start it by hand: Actions > Release > Run workflow
-(tick *Stable release* for a Stable one, leave the other inputs empty), or
+(tick *Stable release* for a Stable one; leave *Internal* empty), or
 
 ```bash
 gh workflow run release.yml -R Punzo/SlicerAstroApp                  # a Preview
@@ -188,7 +188,8 @@ run:
   of that version): move it by hand (below), or set a new version;
 - the run of the tag (step 3) fails 3 times: the tag stays. Run its failed
   jobs again (its page in Actions), or start the workflow for the tag only:
-  `gh workflow run release.yml -R Punzo/SlicerAstroApp -f stage=cd -f sha=<commit> -f tag=<tag>`.
+  `gh workflow run release.yml -R Punzo/SlicerAstroApp -f resume="cd <commit> <tag> 1"`
+  (the full hash of the commit).
 
 The workflows cost nothing while the repository is public: they use only the
 standard runners of GitHub (free for public repositories, Linux, Windows and

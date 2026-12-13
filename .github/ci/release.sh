@@ -12,20 +12,29 @@
 #       Stable release; and the SlicerAstroApp workflow of the tag: the
 #       packages and the release.
 # A job of GitHub stops after 6 hours: before that, the workflow starts itself
-# again (the inputs say where it was), at most 8 times.
+# again, with the input "resume" saying where it was, at most 8 times.
 #
-#   release.sh <stage: ci|cd> <commit, or empty> <tag, or empty> <hop> [<stable: true|false>]
+#   release.sh <stable: true|false> [<resume: "<stage: ci|cd> <commit> <tag, or -> <run>">]
 set -euo pipefail
-stage=$1 sha=$2 tag=$3 hop=$4 stable=${5:-false}
+stable=${1:-false}
 repo=$GITHUB_REPOSITORY
+fail() { echo "::error title=Release::$1"; exit 1; }
+read -r stage sha tag hop extra <<< "${2:-}"
+if [ -z "$stage" ]; then
+  stage=ci sha= tag= hop=1
+else
+  [[ "$stage" =~ ^(ci|cd)$ && "$sha" =~ ^[0-9a-f]{40}$ && -n "$tag" && "$hop" =~ ^[0-9]+$ && -z "$extra" ]] \
+    || fail "resume is \"<ci|cd> <commit> <tag, or -> <run>\" (empty when started by hand): ${2:-}"
+  [ "$tag" != - ] || tag=
+  [ "$stage" = ci ] || [ -n "$tag" ] || fail "resume: the cd stage needs the tag"
+fi
 deadline=$(( $(date +%s) + 330 * 60 ))
 notice() { echo "::notice title=$1::$2"; echo "$1: $2"; }
-fail() { echo "::error title=Release::$1"; exit 1; }
 
 next_hop() {
   [ "$hop" -lt 8 ] || fail "still waiting after $hop jobs: the release stops"
   gh workflow run release.yml -R "$repo" --ref main \
-    -f stage="$stage" -f sha="$sha" -f tag="$tag" -f hop=$(( hop + 1 )) -f stable="$stable"
+    -f stable="$stable" -f resume="$stage $sha ${tag:--} $(( hop + 1 ))"
   notice "Release" "6 hours: the workflow goes on in a new run ($stage, $sha${tag:+, $tag})"
   exit 0
 }
