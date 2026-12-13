@@ -111,9 +111,11 @@ it opens on the AstroWorkbench, the samples load, and
 Release
 -------
 
-The CI (`.github/workflows/app.yml`) builds the 4 packages on every push.
-A tag `v<version>` (see *Making a release* below) also makes a GitHub
-release with the packages, once all the platforms succeed:
+The CI (`.github/workflows/app.yml`) builds the 4 packages on every push
+(not for a commit whose message contains `[skip ci]`, nor for changes of the
+Markdown files and of `site/` only). A run on a tag `v<version>` (see *Making
+a release* below) also makes a GitHub release with the packages, once all the
+platforms succeed:
 
 - a draft, to check and publish by hand on the releases page;
 - or published directly when the repository variable `AUTO_RELEASE` is
@@ -144,31 +146,66 @@ last stable release) or `preview` (the last preview release).
 
 **Making a release**
 
-1. Tag the commit you tested (its CI passed), on `main`, with an annotated
-   tag, and push only that tag (`git push --tags` would push every local
-   tag). Do not tag a commit whose message contains `[skip ci]`: GitHub then
-   runs no workflow for the tag, not even the release.
-2. Follow the run of the tag in the Actions tab, or with `gh` (below). The
-   release is made once all the platforms succeed.
-3. The first time only: the web image package on ghcr.io is private when the
-   CI creates it. Make it public on GitHub (the package page, Package settings >
-   Change visibility > Public), so that `docker pull` works without logging in.
+A Preview is made with the **Release** workflow (on GitHub: the computer can
+be off), a Stable release or a release of another commit with a tag by hand.
 
-Or, without a local tag, the **Release** workflow
-(`.github/workflows/release.yml`), by hand: Actions > Release > Run workflow,
-or `gh workflow run release.yml -R Punzo/SlicerAstroApp`. On GitHub, without
-the computer on, it waits for the CI of the head of `main`: the run of
-`app.yml` (started if the commit has none, e.g. `[skip ci]`, once the runs of
-`main` going on end; its failed jobs run again up to 3 attempts, as at the
-time limit of a first build) and the Extension (Linux) run of the SlicerAstro
-commit of `CMakeLists.txt`, which must pass. Then it tags the commit
-`vX.Y.Z-YYYY-MM-DD` (the date of the day, UTC) and runs `app.yml` on the tag:
-the packages and the release. A failure stops it, and GitHub sends the e-mail
-of a failed run.
+*A Preview with the Release workflow* (`.github/workflows/release.yml`, steps
+in `.github/ci/release.sh`). Start it by hand: Actions > Release > Run workflow
+(leave the inputs empty), or
+
+```bash
+gh workflow run release.yml -R Punzo/SlicerAstroApp
+gh run list -R Punzo/SlicerAstroApp -w Release -L 3   # its run
+```
+
+It releases the head of `main`, once its CI passes:
+
+1. The packages: the run of `app.yml` of the commit. If the commit has none
+   (e.g. `[skip ci]`), it starts one once the runs of `main` going on end (a
+   new run of `main` would stop them, and their compiler caches would be
+   lost). Failed jobs run again, up to 3 attempts, as at the time limit of a
+   first build.
+2. The tests: the Extension (Linux) run of SlicerAstro, of the SlicerAstro
+   commit of `CMakeLists.txt`. It must exist and pass (it is not run again).
+3. Then the tag `vX.Y.Z-YYYY-MM-DD` (the version of the application, the date
+   of the day, UTC; an annotated tag) on the commit, and the run of `app.yml`
+   on the tag (failed jobs again up to 3 attempts): the packages and the
+   release.
+
+It checks the runs every 5 minutes. A job of GitHub stops after 6 hours:
+before that, the workflow starts a new run of itself, which goes on where it
+was (at most 8 runs, about 2 days). Its steps are notices in the summary of
+the run. Cancel the run to stop it: nothing is tagged before step 3.
+
+When a step fails, the workflow stops, and GitHub sends the e-mail of a failed
+run:
+
+- the CI (steps 1 and 2): fix it, or run SlicerAstro's CI again, then start
+  the workflow again;
+- the tag of the day exists already: move it by hand (below);
+- the run of the tag (step 3) fails 3 times: the tag stays. Run its failed
+  jobs again (its page in Actions), or start the workflow for the tag only:
+  `gh workflow run release.yml -R Punzo/SlicerAstroApp -f stage=cd -f sha=<commit> -f tag=<tag>`.
 
 The workflows cost nothing while the repository is public: they use only the
 standard runners of GitHub (free for public repositories, Linux, Windows and
 macOS), not the larger runners, which are paid.
+
+*A tag by hand* (a Stable release, or another commit than the head of `main`):
+
+1. Tag the commit you tested (its CI passed), on `main`, with an annotated
+   tag, and push only that tag (`git push --tags` would push every local
+   tag). Do not tag a commit whose message contains `[skip ci]`: GitHub then
+   runs no workflow for the pushed tag, not even the release (the Release
+   workflow starts the run of its tag by hand: there `[skip ci]` does not
+   matter).
+2. Follow the run of the tag in the Actions tab, or with `gh` (below). The
+   release is made once all the platforms succeed.
+
+The first time only, either way: the web image package on ghcr.io is private
+when the CI creates it. Make it public on GitHub (the package page, Package
+settings > Change visibility > Public), so that `docker pull` works without
+logging in.
 
 A new Preview by hand, with the date of the day (here 2026-12-13):
 
