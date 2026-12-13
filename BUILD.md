@@ -154,7 +154,23 @@ last stable release) or `preview` (the last preview release).
    CI creates it. Make it public on GitHub (the package page, Package settings >
    Change visibility > Public), so that `docker pull` works without logging in.
 
-A new Preview, with the date of the day (here 2026-12-13):
+Or, without a local tag, the **Release** workflow
+(`.github/workflows/release.yml`), by hand: Actions > Release > Run workflow,
+or `gh workflow run release.yml -R Punzo/SlicerAstroApp`. On GitHub, without
+the computer on, it waits for the CI of the head of `main`: the run of
+`app.yml` (started if the commit has none, e.g. `[skip ci]`, once the runs of
+`main` going on end; its failed jobs run again up to 3 attempts, as at the
+time limit of a first build) and the Extension (Linux) run of the SlicerAstro
+commit of `CMakeLists.txt`, which must pass. Then it tags the commit
+`vX.Y.Z-YYYY-MM-DD` (the date of the day, UTC) and runs `app.yml` on the tag:
+the packages and the release. A failure stops it, and GitHub sends the e-mail
+of a failed run.
+
+The workflows cost nothing while the repository is public: they use only the
+standard runners of GitHub (free for public repositories, Linux, Windows and
+macOS), not the larger runners, which are paid.
+
+A new Preview by hand, with the date of the day (here 2026-12-13):
 
 ```bash
 git checkout main && git pull
