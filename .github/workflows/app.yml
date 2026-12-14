@@ -10,10 +10,27 @@
 # time limit of the build, run the workflow again, it continues from the cache.
 #
 # The packages are not signed (README: how to open them).
+#
+# Releases (the Release workflow, .github/ci/release.sh): the run of main with
+# the input release=<tag> builds the packages of that release and runs the
+# tests of SlicerAstro on every platform; the run of the tag, with the input
+# packages_run=<that run>, takes its packages (job packages) instead of
+# building them again, and builds them only if they are missing.
 name: SlicerAstroApp
 
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Release tag (vX.Y.Z or vX.Y.Z-YYYY-MM-DD): the packages of that release, tests included (the Release workflow fills it in)"
+        default: ""
+      tests:
+        description: Run the tests of SlicerAstro on every platform
+        type: boolean
+        default: false
+      packages_run:
+        description: "Run of the packages of this commit and tag, instead of a build (the Release workflow fills it in)"
+        default: ""
   push:
     branches: [main]
     tags: ["v*"]
@@ -22,9 +39,10 @@ on:
     paths-ignore: ["**.md", "site/**", ".github/workflows/site.yml"]
 
 concurrency:
-  group: app-${{ github.ref }}
-  # a new push stops the run of the previous one (not for the release tags)
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  # a new push stops the run of the previous one (not for the release tags, nor
+  # the release runs of main)
+  group: app-${{ github.ref }}${{ inputs.release && '-release' || '' }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && !inputs.release }}
 
 permissions:
   contents: read
@@ -35,9 +53,92 @@ env:
   JOBS: 4
   # stopped in time to save the compiler cache (job limit: 6 hours)
   BUILD_TIME_LIMIT: 300
+  # build-app.sh: the release of the packages (default: the tag of the run),
+  # and the tests (built, then run by test-app.sh) for the releases
+  RELEASE_TAG: ${{ inputs.release }}
+  TESTS: ${{ (inputs.tests || inputs.release || startsWith(github.ref, 'refs/tags/v')) && 'ON' || 'OFF' }}
 
 jobs:
+  # the packages of the run packages_run (the release run of main, the same
+  # commit, the packages of this tag), as artifacts of this run: then the
+  # build jobs are skipped. Never fails: without all of them, the jobs build.
+  packages:
+    if: inputs.packages_run != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      actions: read
+    outputs:
+      reused: ${{ steps.done.outputs.reused }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.packages_run }}
+    steps:
+      - name: Download
+        id: download
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '"\(.head_sha) \(.conclusion)"')
+          [ "$head" = "$GITHUB_SHA success" ] || { echo "::warning title=Packages::run $RUN: $head, not $GITHUB_SHA success: built again"; exit 1; }
+          version=${GITHUB_REF_NAME#v}
+          for platform in linux windows macos-arm64 macos-x86_64; do
+            gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "SlicerAstro-$platform" -D "$RUNNER_TEMP/$platform"
+            ls -l "$RUNNER_TEMP/$platform"
+            # the packages of this release (SlicerAstro-<version>-<platform>: for
+            # a Stable release no date after the version)
+            [ -n "$(ls "$RUNNER_TEMP/$platform" | grep -E "^SlicerAstro-${version//./\\.}-(linux|win|macosx)-")" ] \
+              || { echo "::warning title=Packages::$platform: not the packages of $version: built again"; exit 1; }
+          done
+      - name: Linux
+        id: linux
+        if: steps.download.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlicerAstro-linux
+          path: ${{ runner.temp }}/linux/
+          if-no-files-found: error
+      - name: Windows
+        id: windows
+        if: steps.download.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlicerAstro-windows
+          path: ${{ runner.temp }}/windows/
+          if-no-files-found: error
+      - name: macOS arm64
+        id: macos-arm64
+        if: steps.download.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlicerAstro-macos-arm64
+          path: ${{ runner.temp }}/macos-arm64/
+          if-no-files-found: error
+      - name: macOS x86_64
+        id: macos-x86_64
+        if: steps.download.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlicerAstro-macos-x86_64
+          path: ${{ runner.temp }}/macos-x86_64/
+          if-no-files-found: error
+      - name: Reused
+        id: done
+        run: |
+          if [ "${{ steps.linux.outcome }}${{ steps.windows.outcome }}${{ steps.macos-arm64.outcome }}${{ steps.macos-x86_64.outcome }}" = successsuccesssuccesssuccess ]; then
+            echo "reused=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Packages::the packages of run $RUN (not built again)"
+          else
+            echo "reused=false" >> "$GITHUB_OUTPUT"
+          fi
+
   linux:
+    needs: packages
+    if: ${{ !cancelled() && needs.packages.outputs.reused != 'true' }}
     # the oldest supported Linux: Ubuntu 22.04 (glibc 2.35); the Linux builds
     # of Qt 6.10 and newer need glibc 2.34
     runs-on: ubuntu-22.04
@@ -68,7 +169,7 @@ jobs:
             libglib2.0-0 libdbus-1-3 libfontconfig1 libfreetype6 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
             libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-util1 libxcb-xinerama0 libxcb-xkb1 \
             libpcre2-16-0 libxcb-randr0 libxcb-sync1 libxcb-xfixes0 libxcb-shm0 libsm6 libice6 libx11-xcb1 libxext6 \
-            libpulse0 libxrandr2 patchelf
+            libpulse0 libxrandr2 patchelf xvfb
           cmake --version | head -1
 
       - name: Qt
@@ -93,6 +194,7 @@ jobs:
           restore-keys: ccache-linux-jammy-
 
       - name: Build and package
+        id: build
         run: |
           set -o pipefail
           Qt6_DIR="$QT_ROOT_DIR/lib/cmake/Qt6" SMOKE_TEST=OFF \
@@ -125,7 +227,22 @@ jobs:
         # build tree: a library loaded from the build tree fails as for users
         run: .github/ci/smoke-test-docker.sh ubuntu:22.04 "$WORK/app/packages" "$WORK/smoke"
 
+      # the tests of SlicerAstro in the build tree (releases, or the input tests)
+      - name: Tests of SlicerAstro
+        if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        run: .github/ci/test-app.sh "$WORK/app/build" "$WORK/tests"
+
+      - name: Test logs
+        if: ${{ failure() && env.TESTS == 'ON' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs-linux
+          path: /mnt/work/tests/
+          if-no-files-found: ignore
+
   windows:
+    needs: packages
+    if: ${{ !cancelled() && needs.packages.outputs.reused != 'true' }}
     runs-on: windows-2022
     timeout-minutes: 355
     defaults:
@@ -172,6 +289,7 @@ jobs:
           restore-keys: ccache-windows-
 
       - name: Build and package
+        id: build
         run: |
           set -o pipefail
           Qt6_DIR="$QT_ROOT_DIR/lib/cmake/Qt6" SMOKE_TEST=OFF \
@@ -205,7 +323,25 @@ jobs:
           python -m pip install -q pefile
           SMOKE_OPENGL_DIR="$WORK/mesa" S/.github/ci/smoke-test.sh "$WORK/app/packages" "$WORK/smoke"
 
+      # the tests of SlicerAstro in the build tree (releases, or the input
+      # tests), with the OpenGL of Mesa
+      - name: Tests of SlicerAstro
+        if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        run: |
+          [ -f "$WORK/mesa/opengl32.dll" ] || S/.github/ci/windows-mesa.sh "$WORK/mesa"
+          TEST_OPENGL_DIR="$WORK/mesa" S/.github/ci/test-app.sh "$WORK/app/build" "$WORK/tests"
+
+      - name: Test logs
+        if: ${{ failure() && env.TESTS == 'ON' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs-windows
+          path: C:/W/tests/
+          if-no-files-found: ignore
+
   macos:
+    needs: packages
+    if: ${{ !cancelled() && needs.packages.outputs.reused != 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -273,6 +409,7 @@ jobs:
           restore-keys: ccache-macos-${{ matrix.arch }}-
 
       - name: Build and package
+        id: build
         run: |
           set -o pipefail
           mkdir -p "$WORK"
@@ -307,6 +444,19 @@ jobs:
       - name: Smoke test of the package
         run: .github/ci/smoke-test.sh "$WORK/app/packages" "$WORK/smoke"
 
+      # the tests of SlicerAstro in the build tree (releases, or the input tests)
+      - name: Tests of SlicerAstro
+        if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        run: .github/ci/test-app.sh "$WORK/app/build" "$WORK/tests"
+
+      - name: Test logs
+        if: ${{ failure() && env.TESTS == 'ON' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs-macos-${{ matrix.arch }}
+          path: /Users/runner/work-app/tests/
+          if-no-files-found: ignore
+
   # main keeps only its newest compiler cache of each platform (the 10 GB
   # quota is otherwise filled by older ones, and a platform loses its cache)
   caches:
@@ -336,7 +486,9 @@ jobs:
   # (ghcr.io/<owner>/slicerastroappweb:<version>, and latest for a stable
   # release vX.Y.Z, preview for a preview release vX.Y.Z-YYYY-MM-DD).
   web:
-    needs: linux
+    # the Linux package: built by the job linux, or taken by the job packages
+    needs: [packages, linux]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -411,8 +563,9 @@ jobs:
           retention-days: 7
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows, macos, web]
+    # (the build jobs are skipped when the job packages took the packages)
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    needs: [packages, linux, windows, macos, web]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

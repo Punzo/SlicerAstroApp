@@ -121,6 +121,14 @@ platforms succeed:
 - or published directly when the repository variable `AUTO_RELEASE` is
   `true` (Settings > Secrets and variables > Actions > Variables).
 
+The runs of a push only smoke-test the packages (they start, the modules and
+Python packages load, a FITS cube loads). The tests of SlicerAstro (the ones
+of its own CI, on Linux only there) also run on Linux, Windows and macOS, in
+the build tree, in the release runs (below) and in a run started by hand with
+*Run the tests of SlicerAstro* ticked:
+`gh workflow run app.yml -R Punzo/SlicerAstroApp -f tests=true`. The tests
+make the build longer (3D Slicer builds its own tests too).
+
 There are two kinds of release, as for 3D Slicer:
 
 - **Stable**: a tag `vX.Y.Z` (e.g. `v2.0.0`). The version has no date, and the
@@ -159,37 +167,44 @@ gh workflow run release.yml -R Punzo/SlicerAstroApp -f stable=true   # a Stable 
 gh run list -R Punzo/SlicerAstroApp -w Release -L 3                  # its run
 ```
 
-It releases the head of `main`, once its CI passes:
+It releases the head of `main`:
 
-1. The packages: the run of `app.yml` of the commit. If the commit has none
-   (e.g. `[skip ci]`), it starts one once the runs of `main` going on end (a
-   new run of `main` would stop them, and their compiler caches would be
-   lost). Failed jobs run again, up to 3 attempts, as at the time limit of a
-   first build.
-2. The tests: the Extension (Linux) run of SlicerAstro, of the SlicerAstro
-   commit of `CMakeLists.txt`. It must exist and pass (it is not run again).
-3. Then the tag on the commit (an annotated tag; `X.Y.Z`: the version of the
-   application): `vX.Y.Z-YYYY-MM-DD` for a Preview (the date of the day,
-   UTC), `vX.Y.Z` for a Stable release (set the version first: a Stable tag
-   is made once per version). Then the run of `app.yml` on the tag (failed
-   jobs again up to 3 attempts): the packages and the release.
+1. The name of the tag (`X.Y.Z`: the version of the application):
+   `vX.Y.Z-YYYY-MM-DD` for a Preview (the date of the day the workflow
+   starts, UTC), `vX.Y.Z` for a Stable release (set the version first: a
+   Stable tag is made once per version). If the tag exists, the workflow
+   stops at once.
+2. The packages and the tests: a run of `app.yml` on `main` with the input
+   `release=<tag>`. It builds the packages of that release (its version and
+   date, not those of a branch) and runs the tests of SlicerAstro on Linux,
+   Windows and macOS. A push to `main` does not stop it. Failed jobs run
+   again, up to 3 attempts, as at the time limit of a first build.
+3. The tests of SlicerAstro's own CI: the Extension (Linux) run of the
+   SlicerAstro commit of `CMakeLists.txt`. It must exist and pass (it is not
+   run again).
+4. Then the tag on the commit (an annotated tag), and the run of `app.yml` on
+   the tag with the input `packages_run=<the run of step 2>`: its job
+   `packages` takes the packages of step 2 (the ones tested), and the release
+   is made from them, in minutes. Only if they are missing (e.g. expired) the
+   packages are built again, tests included. Failed jobs run again up to 3
+   attempts.
 
 It checks the runs every 5 minutes. A job of GitHub stops after 6 hours:
 before that, the workflow starts a new run of itself, which goes on where it
 was (at most 8 runs, about 2 days). Its steps are notices in the summary of
-the run. Cancel the run to stop it: nothing is tagged before step 3.
+the run. Cancel the run to stop it: nothing is tagged before step 4.
 
 When a step fails, the workflow stops, and GitHub sends the e-mail of a failed
 run:
 
-- the CI (steps 1 and 2): fix it, or run SlicerAstro's CI again, then start
-  the workflow again;
 - the tag exists already (a Preview of the same day, or the Stable release
   of that version): move it by hand (below), or set a new version;
-- the run of the tag (step 3) fails 3 times: the tag stays. Run its failed
-  jobs again (its page in Actions), or start the workflow for the tag only:
-  `gh workflow run release.yml -R Punzo/SlicerAstroApp -f resume="cd <commit> <tag> 1"`
-  (the full hash of the commit).
+- the CI (steps 2 and 3): fix it, or run SlicerAstro's CI again, then start
+  the workflow again;
+- the run of the tag (step 4) fails 3 times: the tag stays. Run its failed
+  jobs again (its page in Actions), or start a new run of the tag:
+  `gh workflow run app.yml -R Punzo/SlicerAstroApp --ref <tag> -f packages_run=<run of step 2>`
+  (without `packages_run`: the packages are built again).
 
 The workflows cost nothing while the repository is public: they use only the
 standard runners of GitHub (free for public repositories, Linux, Windows and
@@ -204,8 +219,9 @@ for the CI):
    runs no workflow for the pushed tag, not even the release (the Release
    workflow starts the run of its tag by hand: there `[skip ci]` does not
    matter).
-2. Follow the run of the tag in the Actions tab, or with `gh` (below). The
-   release is made once all the platforms succeed.
+2. Follow the run of the tag in the Actions tab, or with `gh` (below). It
+   builds the packages and runs the tests of SlicerAstro; the release is made
+   once all the platforms succeed.
 
 The first time only, either way: the web image package on ghcr.io is private
 when the CI creates it. Make it public on GitHub (the package page, Package

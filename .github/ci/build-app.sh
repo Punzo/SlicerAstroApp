@@ -13,6 +13,10 @@
 #   CMAKE_GENERATOR     e.g. Ninja (default: the CMake default)
 #   EXTRA_CMAKE_ARGS    more arguments of the configuration (e.g. macOS target)
 #   SMOKE_TEST          OFF: no smoke test of the package
+#   RELEASE_TAG         vX.Y.Z or vX.Y.Z-YYYY-MM-DD: the packages of that release
+#                       (default: the tag of GitHub Actions, if the ref is a tag)
+#   TESTS               ON: the tests built too (BUILD_TESTING; test-app.sh
+#                       runs those of SlicerAstro), default OFF
 #
 # ccache is used if installed (CCACHE_DIR, CCACHE_MAXSIZE).
 set -euo pipefail
@@ -40,7 +44,8 @@ if [ "$(uname)" = "Darwin" ]; then
   export LDFLAGS="${LDFLAGS:+$LDFLAGS }-Wl,-headerpad_max_install_names"
 fi
 
-# Release tags (GitHub Actions), as the releases of 3D Slicer:
+# Release tags (RELEASE_TAG, or the tag of GitHub Actions), as the releases of
+# 3D Slicer:
 # - vX.Y.Z: a Stable release, whose version has no date (packages
 #   SlicerAstro-X.Y.Z-<platform>);
 # - vX.Y.Z-YYYY-MM-DD: a Preview release, whose version keeps the date, the date
@@ -50,12 +55,15 @@ fi
 RELEASE_TYPE=Experimental
 RELEASE_ARGS=()
 tag_date=
-if [ "${GITHUB_REF_TYPE:-}" = tag ]; then
-  if [[ "${GITHUB_REF_NAME:-}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-([0-9]{4}-[0-9]{2}-[0-9]{2}))?$ ]]; then
+if [ -z "${RELEASE_TAG:-}" ] && [ "${GITHUB_REF_TYPE:-}" = tag ]; then
+  RELEASE_TAG=$GITHUB_REF_NAME
+fi
+if [ -n "${RELEASE_TAG:-}" ]; then
+  if [[ "$RELEASE_TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-([0-9]{4}-[0-9]{2}-[0-9]{2}))?$ ]]; then
     tag_version=${BASH_REMATCH[1]}
     tag_date=${BASH_REMATCH[3]}
   else
-    echo "The tag $GITHUB_REF_NAME is not a release tag: vX.Y.Z (stable) or vX.Y.Z-YYYY-MM-DD (preview)" >&2
+    echo "The tag $RELEASE_TAG is not a release tag: vX.Y.Z (stable) or vX.Y.Z-YYYY-MM-DD (preview)" >&2
     exit 1
   fi
   properties="$SOURCE/Applications/SlicerAstroApp/slicer-application-properties.cmake"
@@ -63,7 +71,7 @@ if [ "${GITHUB_REF_TYPE:-}" = tag ]; then
     sed -n "/^set(VERSION_$part\$/{n;s/[^0-9]//gp;}" "$properties"
   done | paste -s -d . -)
   if [ "$version" != "$tag_version" ]; then
-    echo "The tag $GITHUB_REF_NAME is not the version of the application ($version, $properties)" >&2
+    echo "The tag $RELEASE_TAG is not the version of the application ($version, $properties)" >&2
     exit 1
   fi
   if [ -z "$tag_date" ]; then
@@ -73,7 +81,7 @@ if [ "${GITHUB_REF_TYPE:-}" = tag ]; then
     RELEASE_ARGS=(-DSlicer_MAIN_PROJECT_FORCED_WC_LAST_CHANGED_DATE:STRING="$tag_date")
   fi
 fi
-notice "Release type" "$RELEASE_TYPE${tag_date:+ ($tag_date)}"
+notice "Release type" "$RELEASE_TYPE${tag_date:+ ($tag_date)}${TESTS:+, tests $TESTS}"
 
 BUILD="$WORK/build"
 start=$SECONDS
@@ -81,7 +89,7 @@ start=$SECONDS
 cmake -S "$SOURCE" -B "$BUILD" \
   -DCMAKE_BUILD_TYPE:STRING=Release \
   -DQt6_DIR:PATH="$Qt6_DIR" \
-  -DBUILD_TESTING:BOOL=OFF \
+  -DBUILD_TESTING:BOOL="${TESTS:-OFF}" \
   -DSlicer_RELEASE_TYPE:STRING=$RELEASE_TYPE \
   ${RELEASE_ARGS[@]+"${RELEASE_ARGS[@]}"} \
   ${EXTRA_CMAKE_ARGS:-}

@@ -1,4 +1,4 @@
-# A release by hand, once the CI passes: Actions > Release > Run workflow, or
+# A release by hand: Actions > Release > Run workflow, or
 # gh workflow run release.yml -R Punzo/SlicerAstroApp (a Preview; a Stable
 # release: -f stable=true). .github/ci/release.sh: the steps.
 name: Release
@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
       resume:
-        description: "Internal: leave empty (filled in by the workflow when it continues after 6 hours)"
+        description: "Internal: leave empty (filled in by the workflow when it continues after 6 hours: <ci|cd> <commit> <tag> <hop> <run>)"
         default: ""
 
 concurrency:
