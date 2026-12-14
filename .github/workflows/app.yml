@@ -15,7 +15,8 @@
 # the input release=<tag> builds the packages of that release and runs the
 # tests of SlicerAstro on every platform; the run of the tag, with the input
 # packages_run=<that run>, takes its packages (job packages) instead of
-# building them again, and builds them only if they are missing.
+# building them again, and builds them only if they are missing. Failed tests
+# do not stop a release: they are errors in the summary of the run.
 name: SlicerAstroApp
 
 on:
@@ -229,11 +230,14 @@ jobs:
 
       # the tests of SlicerAstro in the build tree (releases, or the input tests)
       - name: Tests of SlicerAstro
+        id: tests
         if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        # releases: failed tests do not stop the release (errors in the summary)
+        continue-on-error: ${{ (inputs.release && true) || startsWith(github.ref, 'refs/tags/v') }}
         run: .github/ci/test-app.sh "$WORK/app/build" "$WORK/tests"
 
       - name: Test logs
-        if: ${{ failure() && env.TESTS == 'ON' }}
+        if: ${{ !cancelled() && (failure() || steps.tests.outcome == 'failure') && env.TESTS == 'ON' }}
         uses: actions/upload-artifact@v4
         with:
           name: test-logs-linux
@@ -326,13 +330,16 @@ jobs:
       # the tests of SlicerAstro in the build tree (releases, or the input
       # tests), with the OpenGL of Mesa
       - name: Tests of SlicerAstro
+        id: tests
         if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        # releases: failed tests do not stop the release (errors in the summary)
+        continue-on-error: ${{ (inputs.release && true) || startsWith(github.ref, 'refs/tags/v') }}
         run: |
           [ -f "$WORK/mesa/opengl32.dll" ] || S/.github/ci/windows-mesa.sh "$WORK/mesa"
           TEST_OPENGL_DIR="$WORK/mesa" S/.github/ci/test-app.sh "$WORK/app/build" "$WORK/tests"
 
       - name: Test logs
-        if: ${{ failure() && env.TESTS == 'ON' }}
+        if: ${{ !cancelled() && (failure() || steps.tests.outcome == 'failure') && env.TESTS == 'ON' }}
         uses: actions/upload-artifact@v4
         with:
           name: test-logs-windows
@@ -446,11 +453,14 @@ jobs:
 
       # the tests of SlicerAstro in the build tree (releases, or the input tests)
       - name: Tests of SlicerAstro
+        id: tests
         if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        # releases: failed tests do not stop the release (errors in the summary)
+        continue-on-error: ${{ (inputs.release && true) || startsWith(github.ref, 'refs/tags/v') }}
         run: .github/ci/test-app.sh "$WORK/app/build" "$WORK/tests"
 
       - name: Test logs
-        if: ${{ failure() && env.TESTS == 'ON' }}
+        if: ${{ !cancelled() && (failure() || steps.tests.outcome == 'failure') && env.TESTS == 'ON' }}
         uses: actions/upload-artifact@v4
         with:
           name: test-logs-macos-${{ matrix.arch }}

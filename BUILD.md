@@ -177,8 +177,11 @@ It releases the head of `main`:
 2. The packages and the tests: a run of `app.yml` on `main` with the input
    `release=<tag>`. It builds the packages of that release (its version and
    date, not those of a branch) and runs the tests of SlicerAstro on Linux,
-   Windows and macOS. A push to `main` does not stop it. Failed jobs run
-   again, up to 3 attempts, as at the time limit of a first build.
+   Windows and macOS. Failed tests do not stop the release: they are errors
+   in the summary of the run (and the artifacts `test-logs-<platform>`), and
+   the packages are released anyway. A push to `main` does not stop it.
+   Failed jobs (a build, the smoke test) run again, up to 3 attempts, as at
+   the time limit of a first build.
 3. The tests of SlicerAstro's own CI: the Extension (Linux) run of the
    SlicerAstro commit of `CMakeLists.txt`. It must exist and pass (it is not
    run again).

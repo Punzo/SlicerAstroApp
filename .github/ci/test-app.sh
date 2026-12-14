@@ -46,5 +46,11 @@ ${RUN[@]+"${RUN[@]}"} ctest -C Release -j "$JOBS_TESTS" --output-on-failure --ti
   ${CTEST_EXCLUDE:+-E "$CTEST_EXCLUDE"} > "$WORK/ctest.log" 2>&1 || status=$?
 cat "$WORK/ctest.log"
 cp -R "$TESTS/Testing/Temporary" "$WORK/logs" 2>/dev/null || true
-notice "Tests of SlicerAstro ($(uname -s))" "$(grep -E 'tests passed|No tests were found' "$WORK/ctest.log" | tail -1) $(grep -E '^\s+[0-9]+ - .*\((Failed|Timeout|Not Run|SEGFAULT|Exception)' "$WORK/ctest.log" | tr -s ' ' | tr '\n' ';')"
+summary="$(grep -E 'tests passed|No tests were found' "$WORK/ctest.log" | tail -1) $(grep -E '^\s+[0-9]+ - .*\((Failed|Timeout|Not Run|SEGFAULT|Exception)' "$WORK/ctest.log" | tr -s ' ' | tr '\n' ';')"
+if [ "$status" -eq 0 ]; then
+  notice "Tests of SlicerAstro ($(uname -s))" "$summary"
+else
+  # an error in the summary of the run, also when the step may fail (releases)
+  echo "::error title=Tests of SlicerAstro ($(uname -s))::$summary"
+fi
 exit $status
