@@ -55,6 +55,9 @@ start_run() { # <label> <workflow file> <commit> <branch or tag>
     busy=$(gh api "repos/$repo/actions/workflows/$wf/runs?branch=$ref&per_page=20" \
       --jq '[.workflow_runs[] | select(.status != "completed")] | length')
     if [ "$busy" = 0 ]; then
+      # a run of a branch builds its head: the commit must still be it
+      head=$(gh api "repos/$repo/commits/$ref" --jq .sha)
+      [ "$head" = "$commit" ] || fail "$label: $ref is now at $head, not $commit: start the release again"
       gh workflow run "$wf" -R "$repo" --ref "$ref"
       notice "$label" "started ($wf, $ref)"
       # the new run, listed in a few seconds (never a second one)

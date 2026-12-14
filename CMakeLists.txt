@@ -24,7 +24,7 @@ if(NOT DEFINED slicersources_SOURCE_DIR)
   # Download Slicer sources and set variables slicersources_SOURCE_DIR and slicersources_BINARY_DIR
   FetchContent_Populate(slicersources
     GIT_REPOSITORY ${EP_GIT_PROTOCOL}://github.com/Punzo/Slicer
-    GIT_TAG        5d0f6b8c4f3c810ca070825e281a1d1ceedbf953 # slicerastro-app
+    GIT_TAG        fb6cb92e73911cca46ea3cda923d4fb2b43ac1ce # slicerastro-app
     GIT_PROGRESS   1
     )
 else()
@@ -273,7 +273,7 @@ if(NOT APPLE)
   endforeach()
 endif()
 slicerastroapp_add_extension(SlicerAstro
-  Punzo/SlicerAstro ce1baec68c701d458507509757f393deb74902c4) # main
+  Punzo/SlicerAstro 2e7fc8dc983a4c918a22283b81c7abd2b7be205f) # main
 
 #-----------------------------------------------------------------------------
 # Add Slicer sources
