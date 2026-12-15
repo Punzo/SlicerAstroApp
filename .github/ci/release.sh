@@ -11,7 +11,8 @@
 #       (the failed jobs run again, up to 3 attempts, as when a first build
 #       stops at the time limit); and the Extension (Linux) workflow of the
 #       SlicerAstro commit of CMakeLists.txt (read only: the run must exist
-#       and pass);
+#       and pass). If an app platform still fails, CD publishes packages from
+#       the platforms that succeeded;
 #   cd: then the tag on that commit and the SlicerAstroApp workflow of the
 #       tag, with the input packages_run=<the run of the ci>: the packages of
 #       the ci (the ones tested) and the release; built again only if they
@@ -66,8 +67,8 @@ start_run() { # <label> <ref> <commit> <inputs: -f name=value ...>
 }
 
 # waits for a run; the failed jobs run again up to 3 attempts
-wait_run() { # <label> <repo> <run> <rerun: yes|no>
-  local label=$1 r=$2 id=$3 rerun=$4 attempt status conclusion
+wait_run() { # <label> <repo> <run> <rerun: yes|no> <allow-failure: yes|no>
+  local label=$1 r=$2 id=$3 rerun=$4 allow_failure=${5:-no} attempt status conclusion
   while true; do
     read -r attempt status conclusion <<< "$(gh api "repos/$r/actions/runs/$id" \
       --jq '"\(.run_attempt) \(.status) \(.conclusion)"')"
@@ -82,6 +83,13 @@ wait_run() { # <label> <repo> <run> <rerun: yes|no>
             continue
           fi ;;
       esac
+      if [ "$allow_failure" = yes ]; then
+        case $conclusion in
+          failure|timed_out|cancelled)
+            notice "$label" "continuing after $conclusion (attempt $attempt): https://github.com/$r/actions/runs/$id"
+            return 0 ;;
+        esac
+      fi
       fail "$label: $conclusion (attempt $attempt): https://github.com/$r/actions/runs/$id"
     fi
     [ "$(date +%s)" -lt "$deadline" ] || next_hop
@@ -124,7 +132,10 @@ fi
 
 if [ "$stage" = ci ]; then
   wait_run "SlicerAstro CI" "$astro_repo" "$astro_run" no
-  wait_run "SlicerAstroApp CI" "$repo" "$run" yes
+  # A platform may fail after other platforms have uploaded usable packages.
+  # Continue to CD; the tag run reuses complete artifacts or rebuilds missing
+  # platforms, and publishes any packages that finish successfully.
+  wait_run "SlicerAstroApp CI" "$repo" "$run" yes yes
 
   if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
     fail "the tag $tag exists already"

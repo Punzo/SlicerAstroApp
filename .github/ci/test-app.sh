@@ -43,8 +43,7 @@ esac
 cd "$TESTS"
 status=0
 ${RUN[@]+"${RUN[@]}"} ctest -C Release -j "$JOBS_TESTS" --output-on-failure --timeout 1800 \
-  ${CTEST_EXCLUDE:+-E "$CTEST_EXCLUDE"} > "$WORK/ctest.log" 2>&1 || status=$?
-cat "$WORK/ctest.log"
+  --output-log "$WORK/ctest-full.log" ${CTEST_EXCLUDE:+-E "$CTEST_EXCLUDE"} 2>&1 | tee "$WORK/ctest.log" || status=$?
 cp -R "$TESTS/Testing/Temporary" "$WORK/logs" 2>/dev/null || true
 summary="$(grep -E 'tests passed|No tests were found' "$WORK/ctest.log" | tail -1) $(grep -E '^\s+[0-9]+ - .*\((Failed|Timeout|Not Run|SEGFAULT|Exception)' "$WORK/ctest.log" | tr -s ' ' | tr '\n' ';')"
 if [ "$status" -eq 0 ]; then

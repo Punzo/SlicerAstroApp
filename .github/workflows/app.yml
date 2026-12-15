@@ -14,9 +14,9 @@
 # Releases (the Release workflow, .github/ci/release.sh): the run of main with
 # the input release=<tag> builds the packages of that release and runs the
 # tests of SlicerAstro on every platform; the run of the tag, with the input
-# packages_run=<that run>, takes its packages (job packages) instead of
-# building them again, and builds them only if they are missing. Failed tests
-# do not stop a release: they are errors in the summary of the run.
+# packages_run=<that run>, reuses its complete packages (job packages), and
+# builds them again if any are missing. Failed tests do not stop a release:
+# their errors are reported in the run summary and full logs are uploaded.
 name: SlicerAstroApp
 
 on:
@@ -80,8 +80,8 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          head=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '"\(.head_sha) \(.conclusion)"')
-          [ "$head" = "$GITHUB_SHA success" ] || { echo "::warning title=Packages::run $RUN: $head, not $GITHUB_SHA success: built again"; exit 1; }
+          head=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '.head_sha')
+          [ "$head" = "$GITHUB_SHA" ] || { echo "::warning title=Packages::run $RUN: $head, not $GITHUB_SHA: built again"; exit 1; }
           version=${GITHUB_REF_NAME#v}
           for platform in linux windows macos-arm64 macos-x86_64; do
             gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "SlicerAstro-$platform" -D "$RUNNER_TEMP/$platform"
@@ -233,12 +233,13 @@ jobs:
       - name: Tests of SlicerAstro
         id: tests
         if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        timeout-minutes: 120
         # releases: failed tests do not stop the release (errors in the summary)
         continue-on-error: ${{ (inputs.release && true) || startsWith(github.ref, 'refs/tags/v') }}
         run: .github/ci/test-app.sh "$WORK/app/build" "$WORK/tests"
 
       - name: Test logs
-        if: ${{ !cancelled() && (failure() || steps.tests.outcome == 'failure') && env.TESTS == 'ON' }}
+        if: ${{ always() && steps.tests.outcome != 'success' && env.TESTS == 'ON' }}
         uses: actions/upload-artifact@v4
         with:
           name: test-logs-linux
@@ -333,6 +334,7 @@ jobs:
       - name: Tests of SlicerAstro
         id: tests
         if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        timeout-minutes: 120
         # releases: failed tests do not stop the release (errors in the summary)
         continue-on-error: ${{ (inputs.release && true) || startsWith(github.ref, 'refs/tags/v') }}
         run: |
@@ -340,7 +342,7 @@ jobs:
           TEST_OPENGL_DIR="$WORK/mesa" S/.github/ci/test-app.sh "$WORK/app/build" "$WORK/tests"
 
       - name: Test logs
-        if: ${{ !cancelled() && (failure() || steps.tests.outcome == 'failure') && env.TESTS == 'ON' }}
+        if: ${{ always() && steps.tests.outcome != 'success' && env.TESTS == 'ON' }}
         uses: actions/upload-artifact@v4
         with:
           name: test-logs-windows
@@ -456,12 +458,13 @@ jobs:
       - name: Tests of SlicerAstro
         id: tests
         if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        timeout-minutes: 120
         # releases: failed tests do not stop the release (errors in the summary)
         continue-on-error: ${{ (inputs.release && true) || startsWith(github.ref, 'refs/tags/v') }}
         run: .github/ci/test-app.sh "$WORK/app/build" "$WORK/tests"
 
       - name: Test logs
-        if: ${{ !cancelled() && (failure() || steps.tests.outcome == 'failure') && env.TESTS == 'ON' }}
+        if: ${{ always() && steps.tests.outcome != 'success' && env.TESTS == 'ON' }}
         uses: actions/upload-artifact@v4
         with:
           name: test-logs-macos-${{ matrix.arch }}
@@ -574,14 +577,19 @@ jobs:
           retention-days: 7
 
   release:
-    # (the build jobs are skipped when the job packages took the packages)
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    # Publish completed OS packages even when another platform or the web image
+    # failed. The release step fails only when no package was produced.
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') }}
     needs: [packages, linux, windows, macos, web]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - name: Prepare package directory
+        run: mkdir -p packages
+
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           path: packages
           pattern: SlicerAstro-*
@@ -595,6 +603,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           AUTO_RELEASE: ${{ vars.AUTO_RELEASE }}
         run: |
+          if [ -z "$(find packages -maxdepth 1 -type f -name 'SlicerAstro-*' -print -quit)" ]; then
+            echo "::error title=Release::No platform packages were produced"
+            exit 1
+          fi
           ls -l packages
           publish=--draft
           if [ "$AUTO_RELEASE" = "true" ]; then
@@ -626,10 +638,10 @@ jobs:
             exit 0
           fi
           # The release exists: a new build of the same version (the tag was
-          # moved). The old packages stay available until all the new ones are
-          # built and uploaded (as new-<name>); then each old package is
-          # deleted and the new one takes its name (the download links do not
-          # change). The title, the notes and the Latest flag are kept.
+          # moved). The old packages stay available until replacements are
+          # uploaded as new-<name>; then each replaced package takes its old
+          # name. Packages without a replacement are kept for failed platforms.
+          # The title, the notes and the Latest flag are kept.
           mkdir upload
           for f in packages/*; do
             mv "$f" "upload/new-$(basename "$f")"
@@ -649,10 +661,4 @@ jobs:
             fi
             gh api -X PATCH "repos/$repo/releases/assets/$newid" -f name="$final" > /dev/null
           done < before.txt
-          # old packages that this build does not make (e.g. a renamed file)
-          while read -r oldid name; do
-            if [ ! -e "upload/new-$name" ]; then
-              gh api -X DELETE "repos/$repo/releases/assets/$oldid"
-            fi
-          done < <(assets)
           assets
