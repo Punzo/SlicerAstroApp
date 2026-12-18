@@ -80,7 +80,7 @@ case "$PLATFORM" in
 esac
 
 # the time limit: the earlier of TEST_TIME_LIMIT and of the end of the job
-# less the time of the logs; a time of the day for ctest (UTC; GNU date, or
+# less the time of the logs; a time of the day for ctest (below; GNU date, or
 # BSD date on macOS)
 now=$(date -u +%s)
 stopAt=
@@ -98,9 +98,12 @@ if [ -n "$stopAt" ]; then
     "$CI_DIR/collect-test-logs.sh" "$BUILD" "$WORK" || true
     exit 1
   fi
-  stop=$(date -u -d "@$stopAt" +%H:%M:%S 2>/dev/null || date -u -r "$stopAt" +%H:%M:%S)
-  STOP=(--stop-time "$stop +0000")
-  echo "== The tests stop at $stop UTC, in $minutes min"
+  # the local time of the day, without a time zone: ctest appends the offset
+  # of the local zone itself, and with a zone in the argument ("+0000",
+  # "UTC") it never stops (CMake 3.28 and 4)
+  stop=$(date -d "@$stopAt" +%H:%M:%S 2>/dev/null || date -r "$stopAt" +%H:%M:%S)
+  STOP=(--stop-time "$stop")
+  echo "== The tests stop at $stop (local time, $(date +%Z)), in $minutes min"
 fi
 
 # the stacks of the tests that run long (where the time goes, where a test
