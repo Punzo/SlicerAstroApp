@@ -11,31 +11,33 @@
 #
 # The packages are not signed (README: how to open them).
 #
-# The tests of SlicerAstro run on every platform in every run (pushes, pull
-# requests, releases), but in a run started by hand with tests unticked and in
-# the run of a release tag that reuses the packages of the release run.
+# The tests of SlicerAstro are built in every run (the packages are the same
+# in every run) and run in the CI: pushes, pull requests, runs by hand (input
+# tests). Never in a release: the CI of the commit ran them.
 #
-# Releases (the Release workflow, .github/ci/release.sh): the run of main with
-# the input release=<tag> builds the packages of that release and runs the
-# tests of SlicerAstro on every platform; the run of the tag, with the input
-# packages_run=<that run>, reuses its complete packages (job packages), and
-# builds them again, without the tests (run on that commit already), if any
-# are missing. Failed tests do not stop a release: their errors are reported
-# in the run summary and full logs are uploaded.
+# Releases (the Release workflow, .github/ci/release.sh): main builds Preview
+# packages, with the date of the commit (build-app.sh): those of the Preview
+# release vX.Y.Z-<date of the commit>. The run of the tag (input
+# packages_run=<the CI run of the commit>, or found by the job packages for a
+# tag pushed by hand) takes the package of each platform from that run when
+# it is there and its smoke test passed, and builds only the others (no
+# tests). A Stable release (vX.Y.Z, no date) is built: release.sh starts the
+# run of main with the input release=<tag>, without tests, then the run of the
+# tag reuses its packages.
 name: SlicerAstroApp
 
 on:
   workflow_dispatch:
     inputs:
       release:
-        description: "Release tag (vX.Y.Z or vX.Y.Z-YYYY-MM-DD): the packages of that release, tests included (the Release workflow fills it in)"
+        description: "Release tag (vX.Y.Z or vX.Y.Z-YYYY-MM-DD): the packages of that release, without the tests (the Release workflow fills it in)"
         default: ""
       tests:
         description: Run the tests of SlicerAstro on every platform
         type: boolean
         default: true
       packages_run:
-        description: "Run of the packages of this commit and tag, instead of a build (the Release workflow fills it in)"
+        description: "Run of the packages of this commit (the CI run), reused for the tag: the platforms missing there are built (the Release workflow fills it in; empty: the CI run of main of the commit)"
         default: ""
   push:
     branches: [main]
@@ -60,93 +62,72 @@ env:
   # stopped in time to save the compiler cache (job limit: 6 hours)
   BUILD_TIME_LIMIT: 300
   # build-app.sh: the release of the packages (default: the tag of the run),
-  # and the tests (built, then run by test-app.sh): in every run but a run by
-  # hand with tests unticked, and the tag run of a release (packages_run: the
-  # packages and the tests of the release run of the same commit)
+  # and the tests, built in every run (BUILD_TESTING: the same packages in the
+  # CI and in the releases)
   RELEASE_TAG: ${{ inputs.release }}
-  TESTS: ${{ (github.event_name != 'workflow_dispatch' || inputs.tests || inputs.release != '') && inputs.packages_run == '' && 'ON' || 'OFF' }}
+  TESTS: "ON"
+  # test-app.sh runs them in the CI (pushes, pull requests, a run by hand with
+  # tests ticked), never in a release (input release, a tag)
+  RUN_TESTS: ${{ (github.event_name != 'workflow_dispatch' || inputs.tests) && inputs.release == '' && !startsWith(github.ref, 'refs/tags/') && 'ON' || 'OFF' }}
 
 jobs:
-  # the packages of the run packages_run (the release run of main, the same
-  # commit, the packages of this tag), as artifacts of this run: then the
-  # build jobs are skipped. Never fails: without all of them, the jobs build.
+  # the run of a release tag: the package of each platform taken from the CI
+  # run of the commit (packages_run, or the run of the push to main of the
+  # commit) when it passed its smoke test (.github/ci/reuse-packages.sh); the
+  # build jobs build only the others. Never fails: a platform not reused is
+  # built.
   packages:
-    if: inputs.packages_run != ''
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
       actions: read
     outputs:
-      reused: ${{ steps.done.outputs.reused }}
-    env:
-      GH_TOKEN: ${{ github.token }}
-      RUN: ${{ inputs.packages_run }}
+      linux: ${{ steps.reuse.outputs.linux }}
+      windows: ${{ steps.reuse.outputs.windows }}
+      macos: ${{ steps.reuse.outputs.macos }}
     steps:
-      - name: Download
-        id: download
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          head=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '.head_sha')
-          [ "$head" = "$GITHUB_SHA" ] || { echo "::warning title=Packages::run $RUN: $head, not $GITHUB_SHA: built again"; exit 1; }
-          version=${GITHUB_REF_NAME#v}
-          for platform in linux windows macos-arm64 macos-x86_64; do
-            gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "SlicerAstro-$platform" -D "$RUNNER_TEMP/$platform"
-            ls -l "$RUNNER_TEMP/$platform"
-            # the packages of this release (SlicerAstro-<version>-<platform>: for
-            # a Stable release no date after the version)
-            [ -n "$(ls "$RUNNER_TEMP/$platform" | grep -E "^SlicerAstro-${version//./\\.}-(linux|win|macosx)-")" ] \
-              || { echo "::warning title=Packages::$platform: not the packages of $version: built again"; exit 1; }
-          done
+      - uses: actions/checkout@v7
+
+      - name: The packages of the CI run
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.packages_run }}
+        run: .github/ci/reuse-packages.sh "$RUNNER_TEMP/packages"
       - name: Linux
-        id: linux
-        if: steps.download.outcome == 'success'
-        continue-on-error: true
+        if: steps.reuse.outputs.linux == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: SlicerAstro-linux
-          path: ${{ runner.temp }}/linux/
+          path: ${{ runner.temp }}/packages/linux/
           if-no-files-found: error
       - name: Windows
-        id: windows
-        if: steps.download.outcome == 'success'
-        continue-on-error: true
+        if: steps.reuse.outputs.windows == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: SlicerAstro-windows
-          path: ${{ runner.temp }}/windows/
+          path: ${{ runner.temp }}/packages/windows/
           if-no-files-found: error
       - name: macOS arm64
-        id: macos-arm64
-        if: steps.download.outcome == 'success'
-        continue-on-error: true
+        if: ${{ !contains(steps.reuse.outputs.macos, 'arm64') }}
         uses: actions/upload-artifact@v7
         with:
           name: SlicerAstro-macos-arm64
-          path: ${{ runner.temp }}/macos-arm64/
+          path: ${{ runner.temp }}/packages/macos-arm64/
           if-no-files-found: error
       - name: macOS x86_64
-        id: macos-x86_64
-        if: steps.download.outcome == 'success'
-        continue-on-error: true
+        if: ${{ !contains(steps.reuse.outputs.macos, 'x86_64') }}
         uses: actions/upload-artifact@v7
         with:
           name: SlicerAstro-macos-x86_64
-          path: ${{ runner.temp }}/macos-x86_64/
+          path: ${{ runner.temp }}/packages/macos-x86_64/
           if-no-files-found: error
-      - name: Reused
-        id: done
-        run: |
-          if [ "${{ steps.linux.outcome }}${{ steps.windows.outcome }}${{ steps.macos-arm64.outcome }}${{ steps.macos-x86_64.outcome }}" = successsuccesssuccesssuccess ]; then
-            echo "reused=true" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Packages::the packages of run $RUN (not built again)"
-          else
-            echo "reused=false" >> "$GITHUB_OUTPUT"
-          fi
 
   linux:
     needs: packages
-    if: ${{ !cancelled() && needs.packages.outputs.reused != 'true' }}
+    # (not in the run of a release tag that reuses the Linux package)
+    if: ${{ !cancelled() && needs.packages.outputs.linux != 'true' }}
     # the oldest supported Linux: Ubuntu 22.04 (glibc 2.35); the Linux builds
     # of Qt 6.10 and newer need glibc 2.34
     runs-on: ubuntu-22.04
@@ -241,13 +222,11 @@ jobs:
         # build tree: a library loaded from the build tree fails as for users
         run: .github/ci/smoke-test-docker.sh ubuntu:22.04 "$WORK/app/packages" "$WORK/smoke"
 
-      # the tests of SlicerAstro in the build tree (env TESTS)
+      # the tests of SlicerAstro in the build tree (env RUN_TESTS)
       - name: Tests of SlicerAstro
         id: tests
-        if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && env.RUN_TESTS == 'ON' && steps.build.outcome == 'success' }}
         timeout-minutes: 120
-        # releases: failed tests do not stop the release (errors in the summary)
-        continue-on-error: ${{ (inputs.release && true) || startsWith(github.ref, 'refs/tags/v') }}
         env:
           # ctest stops before the step limit (120): the logs, the timings and
           # the summary are then written also when the tests do not finish
@@ -257,13 +236,13 @@ jobs:
       # the logs also when the test step was stopped (its time limit, the
       # time limit of the job, a cancel): collected again if not done
       - name: Collect the test logs
-        if: ${{ always() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        if: ${{ always() && env.RUN_TESTS == 'ON' && steps.build.outcome == 'success' }}
         run: |
           [ -f "$WORK/tests/collected" ] || .github/ci/collect-test-logs.sh "$WORK/app/build" "$WORK/tests" || true
 
       # always, the passed runs too (timings, LastTest.log, stacks)
       - name: Test logs
-        if: ${{ always() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        if: ${{ always() && env.RUN_TESTS == 'ON' && steps.build.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: test-logs-linux
@@ -272,7 +251,7 @@ jobs:
 
   windows:
     needs: packages
-    if: ${{ !cancelled() && needs.packages.outputs.reused != 'true' }}
+    if: ${{ !cancelled() && needs.packages.outputs.windows != 'true' }}
     runs-on: windows-2022
     timeout-minutes: 355
     defaults:
@@ -383,14 +362,12 @@ jobs:
           python -m pip install -q pefile
           SMOKE_OPENGL_DIR="$WORK/mesa" S/.github/ci/smoke-test.sh "$WORK/app/packages" "$WORK/smoke"
 
-      # the tests of SlicerAstro in the build tree (env TESTS), with the
+      # the tests of SlicerAstro in the build tree (env RUN_TESTS), with the
       # OpenGL of Mesa
       - name: Tests of SlicerAstro
         id: tests
-        if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && env.RUN_TESTS == 'ON' && steps.build.outcome == 'success' }}
         timeout-minutes: 120
-        # releases: failed tests do not stop the release (errors in the summary)
-        continue-on-error: ${{ (inputs.release && true) || startsWith(github.ref, 'refs/tags/v') }}
         env:
           # ctest stops before the step limit (120): the logs, the timings and
           # the summary are then written also when the tests do not finish
@@ -402,13 +379,13 @@ jobs:
       # the logs also when the test step was stopped (its time limit, the
       # time limit of the job, a cancel): collected again if not done
       - name: Collect the test logs
-        if: ${{ always() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        if: ${{ always() && env.RUN_TESTS == 'ON' && steps.build.outcome == 'success' }}
         run: |
           [ -f "$WORK/tests/collected" ] || S/.github/ci/collect-test-logs.sh "$WORK/app/build" "$WORK/tests" || true
 
       # always, the passed runs too (timings, LastTest.log, stacks)
       - name: Test logs
-        if: ${{ always() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        if: ${{ always() && env.RUN_TESTS == 'ON' && steps.build.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: test-logs-windows
@@ -417,15 +394,13 @@ jobs:
 
   macos:
     needs: packages
-    if: ${{ !cancelled() && needs.packages.outputs.reused != 'true' }}
+    # the run of a release tag: only the macOS packages not reused (job
+    # packages: the matrix of the others); every other run: both
+    if: ${{ !cancelled() && needs.packages.outputs.macos != '[]' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-15-intel
-            arch: x86_64
+        include: ${{ fromJSON(needs.packages.outputs.macos || '[{"runner":"macos-15","arch":"arm64"},{"runner":"macos-15-intel","arch":"x86_64"}]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 355
     env:
@@ -525,16 +500,14 @@ jobs:
       - name: Smoke test of the package
         run: .github/ci/smoke-test.sh "$WORK/app/packages" "$WORK/smoke"
 
-      # the tests of SlicerAstro in the build tree (env TESTS)
+      # the tests of SlicerAstro in the build tree (env RUN_TESTS)
       - name: Tests of SlicerAstro
         id: tests
-        if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && env.RUN_TESTS == 'ON' && steps.build.outcome == 'success' }}
         # the software OpenGL of the runners renders 5-13 times slower than
         # Mesa on Linux (the GUI tests): more time than on Linux and Windows,
         # within the job (test-app.sh stops at JOB_DEADLINE less 10 min)
         timeout-minutes: 220
-        # releases: failed tests do not stop the release (errors in the summary)
-        continue-on-error: ${{ (inputs.release && true) || startsWith(github.ref, 'refs/tags/v') }}
         env:
           # ctest stops before the step limit (220): the logs, the timings and
           # the summary are then written also when the tests do not finish
@@ -544,13 +517,13 @@ jobs:
       # the logs also when the test step was stopped (its time limit, the
       # time limit of the job, a cancel): collected again if not done
       - name: Collect the test logs
-        if: ${{ always() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        if: ${{ always() && env.RUN_TESTS == 'ON' && steps.build.outcome == 'success' }}
         run: |
           [ -f "$WORK/tests/collected" ] || .github/ci/collect-test-logs.sh "$WORK/app/build" "$WORK/tests" || true
 
       # always, the passed runs too (timings, LastTest.log, stacks)
       - name: Test logs
-        if: ${{ always() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
+        if: ${{ always() && env.RUN_TESTS == 'ON' && steps.build.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: test-logs-macos-${{ matrix.arch }}

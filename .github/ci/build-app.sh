@@ -16,7 +16,9 @@
 #   RELEASE_TAG         vX.Y.Z or vX.Y.Z-YYYY-MM-DD: the packages of that release
 #                       (default: the tag of GitHub Actions, if the ref is a tag)
 #   TESTS               ON: the tests built too (BUILD_TESTING; test-app.sh
-#                       runs those of SlicerAstro), default OFF
+#                       runs those of SlicerAstro), default OFF. The workflow
+#                       builds them in every run, the releases included: the
+#                       same packages whether they come from the CI or not
 #
 # ccache is used if installed (CCACHE_DIR, CCACHE_MAXSIZE).
 set -euo pipefail
@@ -80,7 +82,11 @@ fi
 # - vX.Y.Z-YYYY-MM-DD: a Preview release, whose version keeps the date, the date
 #   of the tag (packages SlicerAstro-X.Y.Z-YYYY-MM-DD-<platform>).
 # X.Y.Z must be the version of the application; other v* tags stop the build.
-# The branches: Experimental, with the date of the last commit.
+# main: a Preview with the date of its commit (UTC), as the nightly Preview
+# builds of 3D Slicer: the packages of the Preview release of that commit
+# (release.sh tags vX.Y.Z-<date of the commit> and reuses them). The other
+# branches and the pull requests: Experimental, with the date of the last
+# commit.
 RELEASE_TYPE=Experimental
 RELEASE_ARGS=()
 tag_date=
@@ -109,8 +115,13 @@ if [ -n "${RELEASE_TAG:-}" ]; then
     RELEASE_TYPE=Preview
     RELEASE_ARGS=(-DSlicer_MAIN_PROJECT_FORCED_WC_LAST_CHANGED_DATE:STRING="$tag_date")
   fi
+elif [ "${GITHUB_REF:-}" = refs/heads/main ]; then
+  # the same date as release.sh: the commit date of the commit, in UTC
+  tag_date=$(TZ=UTC0 git -C "$SOURCE" log -1 --format=%cd --date=format-local:%Y-%m-%d HEAD)
+  RELEASE_TYPE=Preview
+  RELEASE_ARGS=(-DSlicer_MAIN_PROJECT_FORCED_WC_LAST_CHANGED_DATE:STRING="$tag_date")
 fi
-notice "Release type" "$RELEASE_TYPE${tag_date:+ ($tag_date)}${TESTS:+, tests $TESTS}"
+notice "Release type" "$RELEASE_TYPE${tag_date:+ ($tag_date)}${TESTS:+, tests built $TESTS}${RUN_TESTS:+, run $RUN_TESTS}"
 
 BUILD="$WORK/build"
 start=$SECONDS

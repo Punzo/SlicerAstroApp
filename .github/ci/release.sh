@@ -3,20 +3,23 @@
 # or gh workflow run release.yml -R Punzo/SlicerAstroApp
 #
 #   the tag: vX.Y.Z-YYYY-MM-DD for a Preview (the version of the application,
-#       the date of the day the release starts, UTC), vX.Y.Z for a Stable
-#       release; the release stops at once if the tag exists;
-#   ci: the SlicerAstroApp workflow on the head of main, started with the input
-#       release=<tag>: the packages of that release (the version and the date
-#       of the tag) and the tests of SlicerAstro on Linux, Windows and macOS
-#       (the failed jobs run again, up to 3 attempts, as when a first build
-#       stops at the time limit); and the Extension (Linux) workflow of the
+#       the date of the commit, UTC: the version of the packages of the CI of
+#       main, Preview too), vX.Y.Z for a Stable release; the release stops at
+#       once if the tag exists;
+#   ci: the packages of the head of main. A Preview: the run of the
+#       SlicerAstroApp workflow of the push of that commit to main, waited for
+#       (not run again: it runs the tests). A Stable release, or no such run:
+#       the SlicerAstroApp workflow on the head of main, started with the
+#       input release=<tag>: the packages of that release, no tests (the
+#       failed jobs run again, up to 3 attempts, as when a first build stops
+#       at the time limit). And the Extension (Linux) workflow of the
 #       SlicerAstro commit of CMakeLists.txt (read only: the run must exist
-#       and pass). If an app platform still fails, CD publishes packages from
-#       the platforms that succeeded;
+#       and pass). A platform that fails does not stop the release: CD builds
+#       it;
 #   cd: then the tag on that commit and the SlicerAstroApp workflow of the
-#       tag, with the input packages_run=<the run of the ci>: the packages of
-#       the ci (the ones tested) and the release; built again only if they
-#       are missing.
+#       tag, with the input packages_run=<the run of the ci>: the package of
+#       each platform of the ci that passed its smoke test, and the release;
+#       the others built again (no tests).
 # A job of GitHub stops after 6 hours: before that, the workflow starts itself
 # again, with the input "resume" saying where it was, at most 8 times.
 #
@@ -120,22 +123,32 @@ if [ "$stage" = start ]; then
   if [ "$stable" = true ]; then
     tag=v$version
   else
-    tag=v$version-$(date -u +%F)
+    tag=v$version-$(TZ=UTC0 git show -s --format=%cd --date=format-local:%F "$sha")
   fi
   if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
-    fail "the tag $tag exists already"
+    fail "the tag $tag exists already (a release of another commit of the same day: delete it first)"
   fi
   notice "Release" "$tag: CI of $sha (SlicerAstro $astro_repo $astro_sha)"
-  run=$(start_run "SlicerAstroApp CI" main "$sha" -f release="$tag")
+  if [ "$stable" != true ]; then
+    run=$(gh api "repos/$repo/actions/workflows/app.yml/runs?head_sha=$sha&event=push&branch=main&per_page=5" \
+      --jq '.workflow_runs[0].id // empty')
+  fi
+  if [ -n "$run" ]; then
+    notice "SlicerAstroApp CI" "the run of the push: https://github.com/$repo/actions/runs/$run"
+  else
+    run=$(start_run "SlicerAstroApp CI" main "$sha" -f release="$tag")
+  fi
   stage=ci
 fi
 
 if [ "$stage" = ci ]; then
   wait_run "SlicerAstro CI" "$astro_repo" "$astro_run" no
-  # A platform may fail after other platforms have uploaded usable packages.
-  # Continue to CD; the tag run reuses complete artifacts or rebuilds missing
-  # platforms, and publishes any packages that finish successfully.
-  wait_run "SlicerAstroApp CI" "$repo" "$run" yes yes
+  # The run of the push runs the tests: not run again. A platform that failed
+  # (or a run cancelled by a newer push) does not stop the release: the run of
+  # the tag reuses the packages that passed their smoke test and builds the
+  # others.
+  [ "$(gh api "repos/$repo/actions/runs/$run" --jq .event)" = push ] && rerun=no || rerun=yes
+  wait_run "SlicerAstroApp CI" "$repo" "$run" "$rerun" yes
 
   if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
     fail "the tag $tag exists already"

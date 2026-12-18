@@ -122,20 +122,22 @@ platforms that succeed:
   `true` (Settings > Secrets and variables > Actions > Variables).
 
 Every run smoke-tests the packages (they start, the modules and Python
-packages load, a FITS cube loads) and runs the tests of SlicerAstro (the ones
-of its own CI, on Linux only there) on Linux, Windows and macOS, in the build
-tree: the runs of a push, of a pull request, of a release (below), and the
-runs started by hand (`gh workflow run app.yml -R Punzo/SlicerAstroApp`;
-without the tests: `-f tests=false`). The test logs, the timings of every test
-and the stacks of the slow ones are the artifacts `test-logs-<platform>` of
-every run, also when the tests pass or run out of time.
+packages load, a FITS cube loads). The CI also runs the tests of SlicerAstro
+(the ones of its own CI, on Linux only there) on Linux, Windows and macOS, in
+the build tree: the runs of a push, of a pull request, and the runs started by
+hand (`gh workflow run app.yml -R Punzo/SlicerAstroApp`; without the tests:
+`-f tests=false`). The releases do not run them: their packages are those of
+the CI of the commit (below). The test logs, the application logs, the
+timings of every test and the stacks of the slow ones are the artifacts
+`test-logs-<platform>` of every run, also when the tests pass or run out of
+time.
 
 There are two kinds of release, as for 3D Slicer:
 
 - **Stable**: a tag `vX.Y.Z` (e.g. `v2.0.0`). The version has no date, and the
   packages are named `SlicerAstro-X.Y.Z-<platform>`.
 - **Preview**: a tag `vX.Y.Z-YYYY-MM-DD` (e.g. `v2.0.0-2026-12-11`, the date
-  of the day). The version keeps the date, the date of the tag
+  of the commit, UTC). The version keeps the date, the date of the tag
   (`SlicerAstro-X.Y.Z-YYYY-MM-DD-<platform>`), and the GitHub release is
   titled "SlicerAstro X.Y.Z-YYYY-MM-DD (Preview)".
 
@@ -146,7 +148,10 @@ releases page.
 
 `X.Y.Z` must be the version of the application
 (`Applications/SlicerAstroApp/slicer-application-properties.cmake`); other `v*`
-tags stop the build. The branches build with the date of the last commit.
+tags stop the build. `main` builds Preview packages with the date of its
+commit (UTC): the packages of the Preview release of that commit, which the
+release reuses. The other branches and the pull requests build Experimental
+packages with the date of the last commit.
 
 The web image ([Docker/web](Docker/web/README.md): the Linux package in the
 browser) is built and smoke-tested by every run; the release tags push it to
@@ -171,27 +176,29 @@ gh run list -R Punzo/SlicerAstroApp -w Release -L 3                  # its run
 It releases the head of `main`:
 
 1. The name of the tag (`X.Y.Z`: the version of the application):
-   `vX.Y.Z-YYYY-MM-DD` for a Preview (the date of the day the workflow
-   starts, UTC), `vX.Y.Z` for a Stable release (set the version first: a
-   Stable tag is made once per version). If the tag exists, the workflow
-   stops at once.
-2. The packages and the tests: a run of `app.yml` on `main` with the input
-   `release=<tag>`. It builds the packages of that release (its version and
-   date, not those of a branch) and runs the tests of SlicerAstro on Linux,
-   Windows and macOS. Failed tests do not stop the release: they are errors
-   in the summary of the run (and the artifacts `test-logs-<platform>`), and
-   the packages are released anyway. A push to `main` does not stop it.
-   Failed jobs (a build, the smoke test) run again, up to 3 attempts, as at
-   the time limit of a first build.
+   `vX.Y.Z-YYYY-MM-DD` for a Preview (the date of the commit, UTC),
+   `vX.Y.Z` for a Stable release (set the version first: a Stable tag is made
+   once per version). If the tag exists, the workflow stops at once.
+2. The packages. A Preview: the CI run of the push of that commit to `main`
+   (it built the packages of the Preview of that commit and ran the tests),
+   waited for if it is still running, and not run again. A Stable release,
+   or a commit without that run: a run of `app.yml` on `main` with the input
+   `release=<tag>`, which builds the packages of that release (its version,
+   not that of a branch), without the tests; a push to `main` does not stop
+   it, and its failed jobs (a build, the smoke test) run again, up to 3
+   attempts, as at the time limit of a first build. A platform that still
+   fails (or a CI run cancelled by a newer push) does not stop the release:
+   step 4 builds it.
 3. The tests of SlicerAstro's own CI: the Extension (Linux) run of the
    SlicerAstro commit of `CMakeLists.txt`. It must exist and pass (it is not
    run again).
 4. Then the tag on the commit (an annotated tag), and the run of `app.yml` on
    the tag with the input `packages_run=<the run of step 2>`: its job
-   `packages` takes the packages of step 2 (the ones tested), and the release
-   is made from them, in minutes. Only if they are missing (e.g. expired) the
-   packages are built again, tests included. Failed jobs run again up to 3
-   attempts.
+   `packages` (`.github/ci/reuse-packages.sh`) takes the package of each
+   platform of step 2 whose smoke test passed, and the release is made from
+   them, in minutes. Only the platforms missing there (failed, cancelled,
+   expired) are built again, without the tests. Failed jobs run again up to
+   3 attempts.
 
 It checks the runs every 5 minutes. A job of GitHub stops after 6 hours:
 before that, the workflow starts a new run of itself, which goes on where it
@@ -201,14 +208,16 @@ the run. Cancel the run to stop it: nothing is tagged before step 4.
 When a step fails, the workflow stops, and GitHub sends the e-mail of a failed
 run:
 
-- the tag exists already (a Preview of the same day, or the Stable release
-  of that version): move it by hand (below), or set a new version;
+- the tag exists already (a Preview of another commit of the same day, or
+  the Stable release of that version): move it by hand (below), or set a new
+  version;
 - the CI (steps 2 and 3): fix it, or run SlicerAstro's CI again, then start
   the workflow again;
 - the run of the tag (step 4) fails 3 times: the tag stays. Run its failed
   jobs again (its page in Actions), or start a new run of the tag:
   `gh workflow run app.yml -R Punzo/SlicerAstroApp --ref <tag> -f packages_run=<run of step 2>`
-  (without `packages_run`: the packages are built again).
+  (without `packages_run`: those of the CI run of the push of the commit to
+  `main`, if any; the platforms missing are built again).
 
 The workflows cost nothing while the repository is public: they use only the
 standard runners of GitHub (free for public repositories, Linux, Windows and
@@ -224,20 +233,23 @@ for the CI):
    workflow starts the run of its tag by hand: there `[skip ci]` does not
    matter).
 2. Follow the run of the tag in the Actions tab, or with `gh` (below). It
-   builds the packages and runs the tests of SlicerAstro; the release is made
-   with the packages of the platforms that succeed.
+   takes the packages of the CI run of the push of the commit to `main` (a
+   Preview tag with the date of the commit: the same packages), builds those
+   of the other platforms (no tests), and the release is made with the
+   packages of the platforms that succeed.
 
 The first time only, either way: the web image package on ghcr.io is private
 when the CI creates it. Make it public on GitHub (the package page, Package
 settings > Change visibility > Public), so that `docker pull` works without
 logging in.
 
-A new Preview by hand, with the date of the day (here 2026-12-13):
+A new Preview by hand, with the date of the commit (UTC, here 2026-12-13):
 
 ```bash
 git checkout main && git pull
 git log --oneline -3                     # the commit to release, and its CI:
 gh run list -R Punzo/SlicerAstroApp -L 3
+TZ=UTC0 git log -1 --date=format-local:%F --format=%cd   # its date
 git tag -a v2.0.0-2026-12-13 -m "SlicerAstro 2.0.0 Preview (2026-12-13)"
 git push origin v2.0.0-2026-12-13
 gh run list -R Punzo/SlicerAstroApp -L 3 # the run of the tag
@@ -261,10 +273,11 @@ that page makes the release at once, and the release job of the tag then
 fails because the release exists.
 
 **Moving a tag** to another commit (e.g. a fix of the day, released under the
-same Preview): the run of the moved tag builds everything again; if the
-release of the tag exists, its packages are replaced only once all the new
-ones are built (until then the release keeps the previous ones; if a platform
-fails, none is replaced). The web image on ghcr.io is pushed earlier, as soon
+same Preview): the run of the moved tag takes the packages of the CI run of
+the new commit when its date is that of the tag, and builds the others; if
+the release of the tag exists, its packages are replaced once the run has
+made them all (until then the release keeps the previous ones; the package of
+a platform that fails is not replaced). The web image on ghcr.io is pushed earlier, as soon
 as the Linux package and its smoke test succeed.
 
 ```bash
@@ -273,7 +286,7 @@ git tag -f -a v2.0.0-2026-12-13 <commit> -m "SlicerAstro 2.0.0 Preview (2026-12-
 git push -f origin refs/tags/v2.0.0-2026-12-13
 ```
 
-Prefer a new Preview (the tag with the date of the day) when the release has
+Prefer a new Preview (the tag with the date of the commit) when the release has
 been downloaded already: a moved tag replaces packages that users have, with
 the same name.
 
