@@ -504,13 +504,16 @@ jobs:
       - name: Tests of SlicerAstro
         id: tests
         if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
-        timeout-minutes: 120
+        # the software OpenGL of the runners renders 5-13 times slower than
+        # Mesa on Linux (the GUI tests): more time than on Linux and Windows,
+        # within the job (test-app.sh stops at JOB_DEADLINE less 10 min)
+        timeout-minutes: 220
         # releases: failed tests do not stop the release (errors in the summary)
         continue-on-error: ${{ (inputs.release && true) || startsWith(github.ref, 'refs/tags/v') }}
         env:
-          # ctest stops before the step limit (120): the logs, the timings and
+          # ctest stops before the step limit (220): the logs, the timings and
           # the summary are then written also when the tests do not finish
-          TEST_TIME_LIMIT: 110
+          TEST_TIME_LIMIT: 210
         run: .github/ci/test-app.sh "$WORK/app/build" "$WORK/tests"
 
       # the logs also when the test step was stopped (its time limit, the
