@@ -114,20 +114,21 @@ Release
 The CI (`.github/workflows/app.yml`) builds the 4 packages on every push
 (not for a commit whose message contains `[skip ci]`, nor for changes of the
 Markdown files and of `site/` only). A run on a tag `v<version>` (see *Making
-a release* below) also makes a GitHub release with the packages, once all the
-platforms succeed:
+a release* below) also makes a GitHub release with the packages of the
+platforms that succeed:
 
 - a draft, to check and publish by hand on the releases page;
 - or published directly when the repository variable `AUTO_RELEASE` is
   `true` (Settings > Secrets and variables > Actions > Variables).
 
-The runs of a push only smoke-test the packages (they start, the modules and
-Python packages load, a FITS cube loads). The tests of SlicerAstro (the ones
-of its own CI, on Linux only there) also run on Linux, Windows and macOS, in
-the build tree, in the release runs (below) and in a run started by hand with
-*Run the tests of SlicerAstro* ticked:
-`gh workflow run app.yml -R Punzo/SlicerAstroApp -f tests=true`. The tests
-make the build longer (3D Slicer builds its own tests too).
+Every run smoke-tests the packages (they start, the modules and Python
+packages load, a FITS cube loads) and runs the tests of SlicerAstro (the ones
+of its own CI, on Linux only there) on Linux, Windows and macOS, in the build
+tree: the runs of a push, of a pull request, of a release (below), and the
+runs started by hand (`gh workflow run app.yml -R Punzo/SlicerAstroApp`;
+without the tests: `-f tests=false`). The test logs, the timings of every test
+and the stacks of the slow ones are the artifacts `test-logs-<platform>` of
+every run, also when the tests pass or run out of time.
 
 There are two kinds of release, as for 3D Slicer:
 
@@ -224,7 +225,7 @@ for the CI):
    matter).
 2. Follow the run of the tag in the Actions tab, or with `gh` (below). It
    builds the packages and runs the tests of SlicerAstro; the release is made
-   once all the platforms succeed.
+   with the packages of the platforms that succeed.
 
 The first time only, either way: the web image package on ghcr.io is private
 when the CI creates it. Make it public on GitHub (the package page, Package

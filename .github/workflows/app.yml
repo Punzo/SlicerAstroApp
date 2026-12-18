@@ -11,12 +11,17 @@
 #
 # The packages are not signed (README: how to open them).
 #
+# The tests of SlicerAstro run on every platform in every run (pushes, pull
+# requests, releases), but in a run started by hand with tests unticked and in
+# the run of a release tag that reuses the packages of the release run.
+#
 # Releases (the Release workflow, .github/ci/release.sh): the run of main with
 # the input release=<tag> builds the packages of that release and runs the
 # tests of SlicerAstro on every platform; the run of the tag, with the input
 # packages_run=<that run>, reuses its complete packages (job packages), and
-# builds them again if any are missing. Failed tests do not stop a release:
-# their errors are reported in the run summary and full logs are uploaded.
+# builds them again, without the tests (run on that commit already), if any
+# are missing. Failed tests do not stop a release: their errors are reported
+# in the run summary and full logs are uploaded.
 name: SlicerAstroApp
 
 on:
@@ -28,7 +33,7 @@ on:
       tests:
         description: Run the tests of SlicerAstro on every platform
         type: boolean
-        default: false
+        default: true
       packages_run:
         description: "Run of the packages of this commit and tag, instead of a build (the Release workflow fills it in)"
         default: ""
@@ -55,9 +60,11 @@ env:
   # stopped in time to save the compiler cache (job limit: 6 hours)
   BUILD_TIME_LIMIT: 300
   # build-app.sh: the release of the packages (default: the tag of the run),
-  # and the tests (built, then run by test-app.sh) for the releases
+  # and the tests (built, then run by test-app.sh): in every run but a run by
+  # hand with tests unticked, and the tag run of a release (packages_run: the
+  # packages and the tests of the release run of the same commit)
   RELEASE_TAG: ${{ inputs.release }}
-  TESTS: ${{ (inputs.tests || inputs.release || startsWith(github.ref, 'refs/tags/v')) && 'ON' || 'OFF' }}
+  TESTS: ${{ (github.event_name != 'workflow_dispatch' || inputs.tests || inputs.release != '') && inputs.packages_run == '' && 'ON' || 'OFF' }}
 
 jobs:
   # the packages of the run packages_run (the release run of main, the same
@@ -234,7 +241,7 @@ jobs:
         # build tree: a library loaded from the build tree fails as for users
         run: .github/ci/smoke-test-docker.sh ubuntu:22.04 "$WORK/app/packages" "$WORK/smoke"
 
-      # the tests of SlicerAstro in the build tree (releases, or the input tests)
+      # the tests of SlicerAstro in the build tree (env TESTS)
       - name: Tests of SlicerAstro
         id: tests
         if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
@@ -351,8 +358,8 @@ jobs:
           python -m pip install -q pefile
           SMOKE_OPENGL_DIR="$WORK/mesa" S/.github/ci/smoke-test.sh "$WORK/app/packages" "$WORK/smoke"
 
-      # the tests of SlicerAstro in the build tree (releases, or the input
-      # tests), with the OpenGL of Mesa
+      # the tests of SlicerAstro in the build tree (env TESTS), with the
+      # OpenGL of Mesa
       - name: Tests of SlicerAstro
         id: tests
         if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
@@ -493,7 +500,7 @@ jobs:
       - name: Smoke test of the package
         run: .github/ci/smoke-test.sh "$WORK/app/packages" "$WORK/smoke"
 
-      # the tests of SlicerAstro in the build tree (releases, or the input tests)
+      # the tests of SlicerAstro in the build tree (env TESTS)
       - name: Tests of SlicerAstro
         id: tests
         if: ${{ !cancelled() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
