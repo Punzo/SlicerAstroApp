@@ -35,6 +35,19 @@ if command -v ccache > /dev/null; then
   export CCACHE_BASEDIR="$WORK" CCACHE_COMPRESS=1 CCACHE_SLOPPINESS=time_macros,include_file_mtime
   echo "== ccache before the build: $(ccache --show-stats 2>/dev/null | grep -iE 'files in cache|cache size|Files:|Cache size' | tr -s ' \n' ' ')"
   ccache --zero-stats > /dev/null
+  # The compiler of a result: its version, not the time of its file (the
+  # default compiler_check=mtime), which a new runner image changes with the
+  # same compiler (Windows 20261213: Visual Studio 17.14.37930 with the same
+  # MSVC 19.44.35230; Linux the same week): a whole build again otherwise.
+  # The headers (C library, SDK) are still checked by ccache, file by file.
+  if command -v cl.exe > /dev/null && [ -z "${CXX:-}" ]; then
+    compilerId="$(cl.exe 2>&1 > /dev/null | head -1 | tr -d '\r') ${VCToolsVersion:-}"
+  else
+    compilerId="$("${CXX:-c++}" -dumpfullversion 2>/dev/null || "${CXX:-c++}" --version | head -1)"
+    compilerId="$("${CXX:-c++}" -dumpmachine 2>/dev/null) $compilerId"
+  fi
+  export CCACHE_COMPILERCHECK="string:${compilerId}"
+  echo "== ccache compiler_check: $CCACHE_COMPILERCHECK"
   # what was compared before (compiler_check=mtime: the size and the time of
   # the compiler), to explain a cache that is not used
   for compiler in "${CC:-cc}" "${CXX:-c++}"; do
