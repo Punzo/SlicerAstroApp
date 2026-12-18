@@ -33,7 +33,23 @@ notice() { [ -n "${GITHUB_ACTIONS:-}" ] && echo "::notice title=$1::$2" || echo 
 if command -v ccache > /dev/null; then
   export CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache
   export CCACHE_BASEDIR="$WORK" CCACHE_COMPRESS=1 CCACHE_SLOPPINESS=time_macros,include_file_mtime
+  echo "== ccache before the build: $(ccache --show-stats 2>/dev/null | grep -iE 'files in cache|cache size|Files:|Cache size' | tr -s ' \n' ' ')"
   ccache --zero-stats > /dev/null
+  # what was compared before (compiler_check=mtime: the size and the time of
+  # the compiler), to explain a cache that is not used
+  for compiler in "${CC:-cc}" "${CXX:-c++}"; do
+    path=$(command -v "$compiler" 2>/dev/null) || continue
+    path=$(cd "$(dirname "$path")" && pwd -P)/$(basename "$path")
+    real=$(perl -MCwd=realpath -e 'print realpath($ARGV[0])' "$path" 2>/dev/null || echo "$path")
+    echo "== compiler $compiler: $real, $(perl -e '@s = stat($ARGV[0]); print "$s[7] bytes, mtime $s[9]"' "$real")"
+  done
+  # Linux: the compiler and the C library (headers in every compilation): a
+  # new runner image with other headers misses the whole cache once
+  if command -v dpkg-query > /dev/null; then
+    echo "== packages: $(dpkg-query -W -f '${Package} ${Version}, ' libc6-dev gcc-11 g++-11 libstdc++-11-dev 2>/dev/null)"
+  fi
+  ccache --version | head -1
+  ccache --show-config 2>/dev/null | grep -E '\((environment|.*ccache.conf)\)' || true
 fi
 
 if [ "$(uname)" = "Darwin" ]; then

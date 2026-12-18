@@ -12,9 +12,14 @@
 #     seconds (default 60): <work dir>/stacks/<test>.txt;
 #   - the native stack of every thread, once at NATIVE_AFTER seconds (default
 #     780, before the time-out of the tests, 900 s): macOS sample, Linux gdb
-#     (when installed): <work dir>/stacks/<test>-native-<pid>.txt.
-# Linux and macOS (Windows: not yet). py-spy is installed in a virtual
-# environment next to the work dir (pip); without it, only the native stacks.
+#     (when installed): <work dir>/stacks/<test>-native-<pid>.txt;
+#   - macOS: a native profile (sample, 5 seconds) once at PROFILE_AFTER
+#     seconds (default 120), where the slow tests spend their time (the
+#     rendering of the virtual machines): <work dir>/stacks/<test>-profile-<pid>.txt.
+# Linux and macOS (Windows: not yet). On every platform, the logs of the
+# application are copied every WATCHDOG_INTERVAL seconds (copy-app-logs.sh).
+# py-spy is installed in a virtual environment next to the work dir (pip);
+# without it, only the native stacks.
 set -uo pipefail
 BUILD=$(cd "$1" && pwd)
 WORK=$2
@@ -23,13 +28,22 @@ INTERVAL=${WATCHDOG_INTERVAL:-20}
 STACK_AFTER=${STACK_AFTER:-60}
 STACK_EVERY=${STACK_EVERY:-60}
 NATIVE_AFTER=${NATIVE_AFTER:-780}
+PROFILE_AFTER=${PROFILE_AFTER:-120}
 STACKS="$WORK/stacks"
 mkdir -p "$STACKS"
 log() { echo "$(date -u +%H:%M:%S) $*" >> "$STACKS/watchdog.log"; }
 
+# the logs of the application, copied while the tests run (it deletes its
+# older logs): every platform; Windows: nothing else (no stacks yet)
+CI_DIR="$(cd "$(dirname "$0")" && pwd)"
+copyLogs() { "$CI_DIR/copy-app-logs.sh" "$BUILD" "$WORK" 2>> "$STACKS/watchdog.log" || true; }
 case "$(uname -s)" in
   Linux*|Darwin*) ;;
-  *) log "no watchdog on $(uname -s)"; exit 0 ;;
+  *)
+    log "watchdog on $(uname -s): the logs of the application only"
+    while kill -0 "$PARENT" 2>/dev/null; do copyLogs; sleep "$INTERVAL"; done
+    log "watchdog: end"
+    exit 0 ;;
 esac
 
 # root for py-spy on macOS, and on Linux where ptrace is restricted (Ubuntu:
@@ -76,6 +90,7 @@ testName() {
 STATE="$STACKS/.state"
 mkdir -p "$STATE"
 while kill -0 "$PARENT" 2>/dev/null; do
+  copyLogs
   while read -r pid etime command; do
     # the processes of the build tree: the application (not its launcher,
     # outside bin/) and the C++ tests
@@ -94,6 +109,14 @@ while kill -0 "$PARENT" 2>/dev/null; do
         echo "---- $(date -u +%H:%M:%S) after ${elapsed}s: Python stacks (py-spy)"
         "${SUDO[@]}" "$PYSPY" dump --pid "$pid" 2>&1 | head -400
       } >> "$file"
+    fi
+    if [ "$(uname -s)" = Darwin ] && [ "$elapsed" -ge "$PROFILE_AFTER" ] && [ "$elapsed" -lt "$NATIVE_AFTER" ] \
+      && [ ! -f "$STATE/$pid.profile" ]; then
+      touch "$STATE/$pid.profile"
+      profile="$STACKS/$name-profile-$pid.txt"
+      echo "== $name (pid $pid) after ${elapsed}s: native profile (5 s)" > "$profile"
+      sample "$pid" 5 -mayDie >> "$profile" 2>&1 || true
+      log "native profile of $name ($pid) after ${elapsed}s"
     fi
     if [ "$elapsed" -ge "$NATIVE_AFTER" ] && [ ! -f "$STATE/$pid.native" ]; then
       touch "$STATE/$pid.native"
