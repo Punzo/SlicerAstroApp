@@ -102,7 +102,7 @@ jobs:
         id: linux
         if: steps.download.outcome == 'success'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SlicerAstro-linux
           path: ${{ runner.temp }}/linux/
@@ -111,7 +111,7 @@ jobs:
         id: windows
         if: steps.download.outcome == 'success'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SlicerAstro-windows
           path: ${{ runner.temp }}/windows/
@@ -120,7 +120,7 @@ jobs:
         id: macos-arm64
         if: steps.download.outcome == 'success'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SlicerAstro-macos-arm64
           path: ${{ runner.temp }}/macos-arm64/
@@ -129,7 +129,7 @@ jobs:
         id: macos-x86_64
         if: steps.download.outcome == 'success'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SlicerAstro-macos-x86_64
           path: ${{ runner.temp }}/macos-x86_64/
@@ -160,7 +160,7 @@ jobs:
       - name: Deadline of the job
         run: echo "JOB_DEADLINE=$(( $(date +%s) + 355 * 60 ))" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # the whole history: the revision of the application is its commit count
           fetch-depth: 0
@@ -201,7 +201,7 @@ jobs:
           cache: true
 
       - name: Restore the compiler cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: /mnt/work/ccache
           key: ccache-linux-jammy-${{ github.run_id }}-${{ github.run_attempt }}
@@ -224,13 +224,13 @@ jobs:
         # main only (caches of other refs serve only that ref and fill the
         # 10 GB quota), or a build stopped at the time limit, for its rerun
         if: always() && (github.ref == 'refs/heads/main' || failure())
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: /mnt/work/ccache
           key: ccache-linux-jammy-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SlicerAstro-linux
           path: /mnt/work/app/packages/
@@ -264,7 +264,7 @@ jobs:
       # always, the passed runs too (timings, LastTest.log, stacks)
       - name: Test logs
         if: ${{ always() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-logs-linux
           path: /mnt/work/tests/
@@ -290,7 +290,7 @@ jobs:
       - name: Deadline of the job
         run: echo "JOB_DEADLINE=$(( $(date +%s) + 355 * 60 ))" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # the whole history: the revision of the application is its commit count
           fetch-depth: 0
@@ -311,13 +311,38 @@ jobs:
           cache: true
 
       - name: Visual Studio environment
-        uses: ilammy/msvc-dev-cmd@v1
+        # (ilammy/msvc-dev-cmd: the Node.js 20 runtime, removed from the runners)
+        shell: pwsh
+        run: '& S/.github/ci/msvc-env.ps1'
 
       - name: Tools
-        run: choco install -y --no-progress ccache ninja
+        # ninja and ccache: the binaries of their releases, checked (no
+        # Chocolatey: its mirror and its packages are out of our control)
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $tools = "$env:WORK/tools"
+          New-Item -ItemType Directory -Force -Path "$tools/bin" | Out-Null
+          function Fetch($file, $url, $sha256) {
+            Invoke-WebRequest -Uri $url -OutFile "$tools/$file" -MaximumRetryCount 5 -RetryIntervalSec 10 -TimeoutSec 300
+            $hash = (Get-FileHash -Algorithm SHA256 "$tools/$file").Hash
+            if ($hash -ne $sha256) { throw "${file}: SHA-256 $hash, expected $sha256" }
+            Expand-Archive -Force -Path "$tools/$file" -DestinationPath "$tools/$([IO.Path]::GetFileNameWithoutExtension($file))"
+          }
+          Fetch ninja-win.zip https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip `
+            07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65
+          Copy-Item "$tools/ninja-win/ninja.exe" "$tools/bin/"
+          Fetch ccache.zip https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-windows-x86_64.zip `
+            e3084bd3660319dd27d561edb95e33a926b11ca1617985ea50ed8a2ec24fe80e
+          Copy-Item "$tools/ccache/ccache-4.14.4-windows-x86_64/ccache.exe" "$tools/bin/"
+          Add-Content -Path $env:GITHUB_PATH -Value (Resolve-Path "$tools/bin").Path
+          & "$tools/bin/ninja.exe" --version
+          & "$tools/bin/ccache.exe" --version | Select-Object -First 1
 
       - name: Restore the compiler cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: C:/W/ccache
           key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
@@ -340,13 +365,13 @@ jobs:
         # main only (caches of other refs serve only that ref and fill the
         # 10 GB quota), or a build stopped at the time limit, for its rerun
         if: always() && (github.ref == 'refs/heads/main' || failure())
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: C:/W/ccache
           key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SlicerAstro-windows
           path: C:/W/app/packages/
@@ -384,7 +409,7 @@ jobs:
       # always, the passed runs too (timings, LastTest.log, stacks)
       - name: Test logs
         if: ${{ always() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-logs-windows
           path: C:/W/tests/
@@ -414,7 +439,7 @@ jobs:
       - name: Deadline of the job
         run: echo "JOB_DEADLINE=$(( $(date +%s) + 355 * 60 ))" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # the whole history: the revision of the application is its commit count
           fetch-depth: 0
@@ -458,7 +483,7 @@ jobs:
           "$tools/bin/ccache" --version | head -1
 
       - name: Restore the compiler cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: /Users/runner/work-app/ccache
           key: ccache-macos-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -485,13 +510,13 @@ jobs:
         # main only (caches of other refs serve only that ref and fill the
         # 10 GB quota), or a build stopped at the time limit, for its rerun
         if: always() && (github.ref == 'refs/heads/main' || failure())
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: /Users/runner/work-app/ccache
           key: ccache-macos-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SlicerAstro-macos-${{ matrix.arch }}
           path: /Users/runner/work-app/app/packages/
@@ -526,7 +551,7 @@ jobs:
       # always, the passed runs too (timings, LastTest.log, stacks)
       - name: Test logs
         if: ${{ always() && env.TESTS == 'ON' && steps.build.outcome == 'success' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-logs-macos-${{ matrix.arch }}
           path: /Users/runner/work-app/tests/
@@ -570,14 +595,14 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: SlicerAstro-linux
           path: ${{ runner.temp }}/package
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
       - name: Build the image
         run: |
@@ -591,7 +616,7 @@ jobs:
 
       - name: Screenshot
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: web-screenshot
           path: ${{ runner.temp }}/web-screenshot.*
@@ -629,7 +654,7 @@ jobs:
             > "$RUNNER_TEMP/web-image/SlicerAstroAppWeb-$version.docker.tar.gz"
           ls -l "$RUNNER_TEMP/web-image"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: startsWith(github.ref, 'refs/tags/v')
         with:
           name: SlicerAstro-web-image
@@ -649,7 +674,7 @@ jobs:
       - name: Prepare package directory
         run: mkdir -p packages
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           path: packages

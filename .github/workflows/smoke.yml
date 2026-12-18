@@ -25,9 +25,9 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: SlicerAstro-${{ inputs.platform }}
           path: ${{ runner.temp }}/packages
