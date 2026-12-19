@@ -141,13 +141,37 @@ if [ -n "${BUILD_TIME_LIMIT:-}" ]; then
   else
     TIMEOUT=(perl "$(cd "$(dirname "$0")" && pwd)/timeout.pl")
   fi
-  "${TIMEOUT[@]}" --signal=TERM "${BUILD_TIME_LIMIT}m" cmake --build "$BUILD" --config Release -j "$JOBS" || {
-    status=$?
-    [ $status -eq 124 ] && echo "== build stopped at the time limit (${BUILD_TIME_LIMIT} min): run again"
-    exit $status
-  }
-else
-  cmake --build "$BUILD" --config Release -j "$JOBS"
+fi
+# A build stopped by the network (GitHub not answering a git clone or a
+# download of the superbuild for a few minutes: run 50409697824) is built again
+# (up to 3 attempts, 2 min apart): it goes on where it stopped, within the time
+# limit of the build.
+network_error='unable to access|Failed to clone|Could not resolve host|Failed to connect to|Connection timed out|Connection reset|early EOF|RPC failed|returned error: 5[0-9][0-9]|error: downloading'
+buildLog="$WORK/build-attempt.log"
+for attempt in 1 2 3; do
+  status=0
+  if [ -n "${BUILD_TIME_LIMIT:-}" ]; then
+    left=$(( BUILD_TIME_LIMIT * 60 - (SECONDS - start) ))
+    if [ "$left" -le 0 ]; then
+      status=124
+      break
+    fi
+    "${TIMEOUT[@]}" --signal=TERM "${left}s" cmake --build "$BUILD" --config Release -j "$JOBS" 2>&1 \
+      | tee "$buildLog" || status=$?
+  else
+    cmake --build "$BUILD" --config Release -j "$JOBS" 2>&1 | tee "$buildLog" || status=$?
+  fi
+  if [ "$status" -eq 0 ] || [ "$status" -eq 124 ] || [ "$attempt" -eq 3 ] \
+     || ! tail -n 3000 "$buildLog" | grep -qE "$network_error"; then
+    break
+  fi
+  echo "::warning title=Build::network error, attempt $attempt: built again in 2 min ($(tail -n 3000 "$buildLog" | grep -m1 -E "$network_error" | tr -d '\r' | cut -c1-200))"
+  sleep 120
+done
+rm -f "$buildLog"
+if [ "$status" -ne 0 ]; then
+  [ "$status" -eq 124 ] && echo "== build stopped at the time limit (${BUILD_TIME_LIMIT} min): run again"
+  exit "$status"
 fi
 notice "SlicerAstroApp" "built in $(( (SECONDS - start) / 60 )) min"
 if command -v ccache > /dev/null; then
