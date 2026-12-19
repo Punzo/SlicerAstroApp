@@ -77,7 +77,9 @@ seconds() {
 # the executable
 testName() {
   local command=$1 target
-  target=$(sed -nE "s/.*runUnitTest\(\[[^]]*\], *'([^']+)'\).*/\1/p" <<< "$command")
+  # slicer.testing.runUnitTest, or SlicerAstroUnitTest.run (SlicerAstro's
+  # runner of the Python tests): ([<dirs>], '<module>[.<class>.<method>]')
+  target=$(sed -nE "s/.*(runUnitTest|SlicerAstroUnitTest\.run)\(\[[^]]*\], *'([^']+)'\).*/\2/p" <<< "$command")
   if [ -n "$target" ]; then
     IFS=. read -r module _ method <<< "$target"
     echo "py_${module}${method:+_$method}"
@@ -131,7 +133,7 @@ while kill -0 "$PARENT" 2>/dev/null; do
       esac
       log "native stacks of $name ($pid) after ${elapsed}s"
     fi
-  done < <(ps -A -o pid= -o etime= -o command= 2>/dev/null | sed -E 's/^ *//')
+  done < <(ps -A -ww -o pid= -o etime= -o command= 2>/dev/null | sed -E 's/^ *//')
   sleep "$INTERVAL"
 done
 rm -rf "$STATE"
