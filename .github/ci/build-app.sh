@@ -123,6 +123,16 @@ elif [ "${GITHUB_REF:-}" = refs/heads/main ]; then
 fi
 notice "Release type" "$RELEASE_TYPE${tag_date:+ ($tag_date)}${TESTS:+, tests built $TESTS}${RUN_TESTS:+, run $RUN_TESTS}"
 
+# the processor of the runner: the times of the builds and of the tests
+# compared between runs (the same work can take twice as long on another
+# machine of the same runner image)
+case "$(uname -s)" in
+  Darwin*) cpu="$(sysctl -n machdep.cpu.brand_string 2>/dev/null), $(sysctl -n hw.ncpu 2>/dev/null) cores" ;;
+  Linux*) cpu="$(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo | head -1), $(nproc) cores" ;;
+  *) cpu="${PROCESSOR_IDENTIFIER:-unknown}, ${NUMBER_OF_PROCESSORS:-?} cores" ;;
+esac
+notice "Runner" "$cpu, $(uname -m)"
+
 BUILD="$WORK/build"
 start=$SECONDS
 # shellcheck disable=SC2086
