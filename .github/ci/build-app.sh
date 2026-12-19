@@ -35,6 +35,11 @@ notice() { [ -n "${GITHUB_ACTIONS:-}" ] && echo "::notice title=$1::$2" || echo 
 if command -v ccache > /dev/null; then
   export CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache
   export CCACHE_BASEDIR="$WORK" CCACHE_COMPRESS=1 CCACHE_SLOPPINESS=time_macros,include_file_mtime
+  # zstd level 6, not 1: 13% smaller for the objects of C++ libraries (Qt),
+  # for twice the time of level 1, negligible beside the compiler; the cache
+  # of every platform within the 10 GB of GitHub (the results of an older
+  # level recompressed after the build)
+  export CCACHE_COMPRESSLEVEL=6
   echo "== ccache before the build: $(ccache --show-stats 2>/dev/null | grep -iE 'files in cache|cache size|Files:|Cache size' | tr -s ' \n' ' ')"
   ccache --zero-stats > /dev/null
   # The compiler of a result: its version, not the time of its file (the
@@ -186,6 +191,15 @@ fi
 notice "SlicerAstroApp" "built in $(( (SECONDS - start) / 60 )) min"
 if command -v ccache > /dev/null; then
   notice "ccache" "$(ccache --print-stats 2>/dev/null | grep -E '^(direct_cache_hit|preprocessed_cache_hit|cache_miss|cache_size_kibibyte)' | tr '\t\n' '= ')"
+  # The cache of the next run: only the results of this build. A result read
+  # is touched by ccache (its time: the last use), so the results not used
+  # since the start of this complete build are those of the older revisions of
+  # the superbuild: removed, as the cache of every platform is kept by GitHub
+  # within 10 GB for the whole repository (the least recently used caches are
+  # evicted beyond it: a whole build again, 4 hours on macOS)
+  ccache --evict-older-than "$(( SECONDS - start + 600 ))s" > /dev/null
+  ccache --recompress "$CCACHE_COMPRESSLEVEL" > /dev/null
+  notice "ccache" "results of this build kept: $(ccache --print-stats 2>/dev/null | grep -E '^(files_in_cache|cache_size_kibibyte)' | tr '\t\n' '= ')"
 fi
 
 # package (tar.gz on Linux, NSIS installer on Windows, DMG on macOS); on macOS

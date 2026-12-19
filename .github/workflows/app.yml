@@ -8,6 +8,10 @@
 # first time on the 4 cores of a runner). The compiler cache (ccache, in the
 # GitHub cache) makes the next runs much faster: if a first run stops at the
 # time limit of the build, run the workflow again, it continues from the cache.
+# GitHub keeps the caches of a repository within 10 GB (the least recently
+# used evicted beyond it): one compiler cache per platform, only the results
+# of its last build (build-app.sh), the older one deleted once the new one is
+# saved (prune-caches.sh); Qt is downloaded, not cached.
 #
 # The packages are not signed (README: how to open them).
 #
@@ -132,6 +136,10 @@ jobs:
     # of Qt 6.10 and newer need glibc 2.34
     runs-on: ubuntu-22.04
     timeout-minutes: 355
+    permissions:
+      contents: read
+      # the older compiler caches deleted (prune-caches.sh)
+      actions: write
     env:
       WORK: /mnt/work
       CCACHE_DIR: /mnt/work/ccache
@@ -179,7 +187,9 @@ jobs:
           # compiler): aqtinstall 3.3.0 does not find it; its development version
           aqtsource: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
           dir: /mnt/work/qt
-          cache: true
+          # downloaded (30 to 80 s): the caches of Qt (1.4 GB for the three
+          # platforms) left the compiler caches out of the 10 GB quota
+          cache: false
 
       - name: Restore the compiler cache
         uses: actions/cache/restore@v6
@@ -201,6 +211,18 @@ jobs:
         if: failure()
         run: bash .github/ci/annotate-errors.sh "$WORK/build.log" "Build errors"
 
+      # a cancelled run: its build stopped, to save what it built
+      - name: Stop the build
+        if: cancelled()
+        run: bash .github/ci/stop-build.sh
+
+      - name: Room for the compiler cache
+        if: always() && (github.ref == 'refs/heads/main' || failure())
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash .github/ci/prune-caches.sh room "ccache-linux-jammy-" "/mnt/work/ccache"
+
       - name: Save the compiler cache
         # main only (caches of other refs serve only that ref and fill the
         # 10 GB quota), or a build stopped at the time limit, for its rerun
@@ -209,6 +231,13 @@ jobs:
         with:
           path: /mnt/work/ccache
           key: ccache-linux-jammy-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Delete the older compiler caches
+        if: always() && (github.ref == 'refs/heads/main' || failure())
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash .github/ci/prune-caches.sh older "ccache-linux-jammy-" "ccache-linux-jammy-${{ github.run_id }}-${{ github.run_attempt }}"
 
       - name: Package
         uses: actions/upload-artifact@v7
@@ -254,6 +283,10 @@ jobs:
     if: ${{ !cancelled() && needs.packages.outputs.windows != 'true' }}
     runs-on: windows-2022
     timeout-minutes: 355
+    permissions:
+      contents: read
+      # the older compiler caches deleted (prune-caches.sh)
+      actions: write
     defaults:
       run:
         shell: bash
@@ -287,7 +320,9 @@ jobs:
           # compiler): aqtinstall 3.3.0 does not find it; its development version
           aqtsource: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
           dir: C:/Qt
-          cache: true
+          # downloaded (30 to 80 s): the caches of Qt (1.4 GB for the three
+          # platforms) left the compiler caches out of the 10 GB quota
+          cache: false
 
       - name: Visual Studio environment
         # (ilammy/msvc-dev-cmd: the Node.js 20 runtime, removed from the runners)
@@ -340,6 +375,18 @@ jobs:
         if: failure()
         run: bash S/.github/ci/annotate-errors.sh "$WORK/build.log" "Build errors"
 
+      # a cancelled run: its build stopped, to save what it built
+      - name: Stop the build
+        if: cancelled()
+        run: bash S/.github/ci/stop-build.sh
+
+      - name: Room for the compiler cache
+        if: always() && (github.ref == 'refs/heads/main' || failure())
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash S/.github/ci/prune-caches.sh room "ccache-windows-" "C:/W/ccache"
+
       - name: Save the compiler cache
         # main only (caches of other refs serve only that ref and fill the
         # 10 GB quota), or a build stopped at the time limit, for its rerun
@@ -348,6 +395,13 @@ jobs:
         with:
           path: C:/W/ccache
           key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Delete the older compiler caches
+        if: always() && (github.ref == 'refs/heads/main' || failure())
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash S/.github/ci/prune-caches.sh older "ccache-windows-" "ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}"
 
       - name: Package
         uses: actions/upload-artifact@v7
@@ -403,6 +457,10 @@ jobs:
         include: ${{ fromJSON(needs.packages.outputs.macos || '[{"runner":"macos-15","arch":"arm64"},{"runner":"macos-15-intel","arch":"x86_64"}]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 355
+    permissions:
+      contents: read
+      # the older compiler caches deleted (prune-caches.sh)
+      actions: write
     env:
       WORK: /Users/runner/work-app
       CCACHE_DIR: /Users/runner/work-app/ccache
@@ -430,7 +488,9 @@ jobs:
           # Qt 6.12 (and on Windows Qt 6.11 and newer, one repository per
           # compiler): aqtinstall 3.3.0 does not find it; its development version
           aqtsource: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
-          cache: true
+          # downloaded (30 to 80 s): the caches of Qt (1.4 GB for the three
+          # platforms) left the compiler caches out of the 10 GB quota
+          cache: false
 
       - name: Tools
         # ninja and ccache: the universal binaries of their releases (no
@@ -470,7 +530,8 @@ jobs:
           set -o pipefail
           mkdir -p "$WORK"
           # the SDK of Xcode (OpenSSL: standard headers not found otherwise)
-          export SDKROOT=$(xcrun --sdk macosx --show-sdk-path)
+          SDKROOT=$(xcrun --sdk macosx --show-sdk-path)
+          export SDKROOT
           export EXTRA_CMAKE_ARGS="$EXTRA_CMAKE_ARGS -DCMAKE_OSX_SYSROOT:PATH=$SDKROOT"
           Qt6_DIR="$QT_ROOT_DIR/lib/cmake/Qt6" SMOKE_TEST=OFF \
             .github/ci/build-app.sh . "$WORK/app" 2>&1 | tee "$WORK/build.log"
@@ -481,6 +542,18 @@ jobs:
         if: failure()
         run: bash .github/ci/annotate-errors.sh "$WORK/build.log" "Build errors"
 
+      # a cancelled run: its build stopped, to save what it built
+      - name: Stop the build
+        if: cancelled()
+        run: bash .github/ci/stop-build.sh
+
+      - name: Room for the compiler cache
+        if: always() && (github.ref == 'refs/heads/main' || failure())
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash .github/ci/prune-caches.sh room "ccache-macos-${{ matrix.arch }}-" "/Users/runner/work-app/ccache"
+
       - name: Save the compiler cache
         # main only (caches of other refs serve only that ref and fill the
         # 10 GB quota), or a build stopped at the time limit, for its rerun
@@ -489,6 +562,13 @@ jobs:
         with:
           path: /Users/runner/work-app/ccache
           key: ccache-macos-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Delete the older compiler caches
+        if: always() && (github.ref == 'refs/heads/main' || failure())
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash .github/ci/prune-caches.sh older "ccache-macos-${{ matrix.arch }}-" "ccache-macos-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}"
 
       - name: Package
         uses: actions/upload-artifact@v7
@@ -553,30 +633,6 @@ jobs:
           name: test-logs-macos-${{ matrix.arch }}
           path: /Users/runner/work-app/tests/
           if-no-files-found: ignore
-
-  # main keeps only its newest compiler cache of each platform (the 10 GB
-  # quota is otherwise filled by older ones, and a platform loses its cache)
-  caches:
-    if: always() && github.ref == 'refs/heads/main'
-    needs: [linux, windows, macos]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      actions: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - name: Delete the older compiler caches of main
-        run: |
-          for prefix in ccache-linux-jammy- ccache-windows- ccache-macos-arm64- ccache-macos-x86_64-; do
-            gh cache list --ref refs/heads/main --key "$prefix" --sort created_at --order desc \
-              --limit 100 --json id,key --jq '.[1:][] | "\(.id) \(.key)"' |
-            while read -r id key; do
-              echo "delete $key"
-              gh cache delete "$id"
-            done
-          done
 
   # SlicerAstro in the web browser (Docker/web): the image of the Linux
   # package, smoke-tested; pushed to ghcr.io only for the release tags
