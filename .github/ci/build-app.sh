@@ -172,10 +172,10 @@ for attempt in 1 2 3; do
     cmake --build "$BUILD" --config Release -j "$JOBS" 2>&1 | tee "$buildLog" || status=$?
   fi
   if [ "$status" -eq 0 ] || [ "$status" -eq 124 ] || [ "$attempt" -eq 3 ] \
-     || ! tail -n 3000 "$buildLog" | grep -qE "$network_error"; then
+     || ! grep -qE "$network_error" < <(tail -n 3000 "$buildLog"); then
     break
   fi
-  echo "::warning title=Build::network error, attempt $attempt: built again in 2 min ($(tail -n 3000 "$buildLog" | grep -m1 -E "$network_error" | tr -d '\r' | cut -c1-200))"
+  echo "::warning title=Build::network error, attempt $attempt: built again in 2 min ($(grep -m1 -E "$network_error" < <(tail -n 3000 "$buildLog") | tr -d '\r' | cut -c1-200))"
   sleep 120
 done
 rm -f "$buildLog"
