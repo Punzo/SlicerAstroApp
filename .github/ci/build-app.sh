@@ -140,14 +140,31 @@ notice "Runner" "$cpu, $(uname -m)"
 
 BUILD="$WORK/build"
 start=$SECONDS
-# shellcheck disable=SC2086
-cmake -S "$SOURCE" -B "$BUILD" \
-  -DCMAKE_BUILD_TYPE:STRING=Release \
-  -DQt6_DIR:PATH="$Qt6_DIR" \
-  -DBUILD_TESTING:BOOL="${TESTS:-OFF}" \
-  -DSlicer_RELEASE_TYPE:STRING=$RELEASE_TYPE \
-  ${RELEASE_ARGS[@]+"${RELEASE_ARGS[@]}"} \
-  ${EXTRA_CMAKE_ARGS:-}
+# A configuration or a build stopped by the network (GitHub not answering a
+# git clone or a download for a few minutes: the superbuild, run 50409697824;
+# the sources of Slicer cloned by the configuration, run 50549511103: "Could
+# not resolve host: github.com" on the 3 attempts of git within seconds) is
+# made again (up to 3 attempts, 2 min apart): it goes on where it stopped.
+network_error='unable to access|Failed to clone|Could not resolve host|Failed to connect to|Connection timed out|Connection reset|early EOF|RPC failed|returned error: 5[0-9][0-9]|error: downloading'
+configureLog="$WORK/configure-attempt.log"
+for attempt in 1 2 3; do
+  status=0
+  # shellcheck disable=SC2086
+  cmake -S "$SOURCE" -B "$BUILD" \
+    -DCMAKE_BUILD_TYPE:STRING=Release \
+    -DQt6_DIR:PATH="$Qt6_DIR" \
+    -DBUILD_TESTING:BOOL="${TESTS:-OFF}" \
+    -DSlicer_RELEASE_TYPE:STRING=$RELEASE_TYPE \
+    ${RELEASE_ARGS[@]+"${RELEASE_ARGS[@]}"} \
+    ${EXTRA_CMAKE_ARGS:-} 2>&1 | tee "$configureLog" || status=$?
+  if [ "$status" -eq 0 ] || [ "$attempt" -eq 3 ] || ! grep -qE "$network_error" "$configureLog"; then
+    break
+  fi
+  echo "::warning title=Configure::network error, attempt $attempt: configured again in 2 min ($(grep -m1 -E "$network_error" "$configureLog" | tr -d '\r' | cut -c1-200))"
+  sleep 120
+done
+rm -f "$configureLog"
+[ "$status" -eq 0 ] || exit "$status"
 
 if [ -n "${BUILD_TIME_LIMIT:-}" ]; then
   # GNU timeout; on macOS (no coreutils) the perl version of this folder
@@ -157,11 +174,7 @@ if [ -n "${BUILD_TIME_LIMIT:-}" ]; then
     TIMEOUT=(perl "$(cd "$(dirname "$0")" && pwd)/timeout.pl")
   fi
 fi
-# A build stopped by the network (GitHub not answering a git clone or a
-# download of the superbuild for a few minutes: run 50409697824) is built again
-# (up to 3 attempts, 2 min apart): it goes on where it stopped, within the time
-# limit of the build.
-network_error='unable to access|Failed to clone|Could not resolve host|Failed to connect to|Connection timed out|Connection reset|early EOF|RPC failed|returned error: 5[0-9][0-9]|error: downloading'
+# the build after a network error: within the time limit of the build
 buildLog="$WORK/build-attempt.log"
 for attempt in 1 2 3; do
   status=0
