@@ -580,30 +580,6 @@ jobs:
       - name: Smoke test of the package
         run: .github/ci/smoke-test.sh "$WORK/app/packages" "$WORK/smoke"
 
-      # the GPU smoothing filters compared with the CPU on the OpenGL of the
-      # runner (Apple Software Renderer: the tests skip it, SlicerAstro smooths
-      # on the CPU there), three times, with their diagnostics (fragments of
-      # each draw, viewport, scissor, blending, the voxels that differ): a
-      # check of the GPU filters on that OpenGL, not a gate of the job
-      - name: GPU filters diagnostic
-        if: ${{ !cancelled() && env.RUN_TESTS == 'ON' && steps.build.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 15
-        env:
-          SLICERASTRO_GPU_DIAGNOSTIC: "1"
-        run: |
-          cd "$WORK/app/build/Slicer-build/E/SlicerAstro"
-          status=0
-          ctest -C Release -R '^vtkAstroOpenGLFiltersTest$' -V --timeout 600 > "$WORK/gpu-diagnostic.log" 2>&1 || status=$?
-          cat "$WORK/gpu-diagnostic.log"
-          summary=$(grep -E 'OpenGL renderer:|GPU diagnostic: [0-9]+ check' "$WORK/gpu-diagnostic.log" | sed 's/^[0-9]*: //' | tr '\n' ' ')
-          if [ "$status" -eq 0 ]; then
-            echo "::notice title=GPU filters diagnostic (macOS ${{ matrix.arch }})::passed: $summary"
-          else
-            echo "::warning title=GPU filters diagnostic (macOS ${{ matrix.arch }})::failed: $summary"
-          fi
-          exit $status
-
       # the tests of SlicerAstro in the build tree (env RUN_TESTS)
       - name: Tests of SlicerAstro
         id: tests
