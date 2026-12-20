@@ -192,6 +192,7 @@ jobs:
           cache: false
 
       - name: Restore the compiler cache
+        id: ccache
         uses: actions/cache/restore@v6
         with:
           path: /mnt/work/ccache
@@ -217,7 +218,7 @@ jobs:
         run: bash .github/ci/stop-build.sh
 
       - name: Room for the compiler cache
-        if: always() && (github.ref == 'refs/heads/main' || failure())
+        if: always() && steps.ccache.outcome == 'success' && steps.build.outcome != 'skipped' && (github.ref == 'refs/heads/main' || failure())
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -225,15 +226,19 @@ jobs:
 
       - name: Save the compiler cache
         # main only (caches of other refs serve only that ref and fill the
-        # 10 GB quota), or a build stopped at the time limit, for its rerun
-        if: always() && (github.ref == 'refs/heads/main' || failure())
+        # 10 GB quota), or a build stopped at the time limit, for its rerun;
+        # only a cache restored whole and a build that ran: a run cancelled
+        # during the restore (run 50662898242, Windows) saved 62 of 739 MB
+        # and deleted the whole one as older, so the next build started
+        # almost from scratch (VTK alone 2 hours)
+        if: always() && steps.ccache.outcome == 'success' && steps.build.outcome != 'skipped' && (github.ref == 'refs/heads/main' || failure())
         uses: actions/cache/save@v6
         with:
           path: /mnt/work/ccache
           key: ccache-linux-jammy-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Delete the older compiler caches
-        if: always() && (github.ref == 'refs/heads/main' || failure())
+        if: always() && steps.ccache.outcome == 'success' && steps.build.outcome != 'skipped' && (github.ref == 'refs/heads/main' || failure())
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -356,6 +361,7 @@ jobs:
           & "$tools/bin/ccache.exe" --version | Select-Object -First 1
 
       - name: Restore the compiler cache
+        id: ccache
         uses: actions/cache/restore@v6
         with:
           path: C:/W/ccache
@@ -381,7 +387,7 @@ jobs:
         run: bash S/.github/ci/stop-build.sh
 
       - name: Room for the compiler cache
-        if: always() && (github.ref == 'refs/heads/main' || failure())
+        if: always() && steps.ccache.outcome == 'success' && steps.build.outcome != 'skipped' && (github.ref == 'refs/heads/main' || failure())
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -389,15 +395,19 @@ jobs:
 
       - name: Save the compiler cache
         # main only (caches of other refs serve only that ref and fill the
-        # 10 GB quota), or a build stopped at the time limit, for its rerun
-        if: always() && (github.ref == 'refs/heads/main' || failure())
+        # 10 GB quota), or a build stopped at the time limit, for its rerun;
+        # only a cache restored whole and a build that ran: a run cancelled
+        # during the restore (run 50662898242, Windows) saved 62 of 739 MB
+        # and deleted the whole one as older, so the next build started
+        # almost from scratch (VTK alone 2 hours)
+        if: always() && steps.ccache.outcome == 'success' && steps.build.outcome != 'skipped' && (github.ref == 'refs/heads/main' || failure())
         uses: actions/cache/save@v6
         with:
           path: C:/W/ccache
           key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Delete the older compiler caches
-        if: always() && (github.ref == 'refs/heads/main' || failure())
+        if: always() && steps.ccache.outcome == 'success' && steps.build.outcome != 'skipped' && (github.ref == 'refs/heads/main' || failure())
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -518,6 +528,7 @@ jobs:
           "$tools/bin/ccache" --version | head -1
 
       - name: Restore the compiler cache
+        id: ccache
         uses: actions/cache/restore@v6
         with:
           path: /Users/runner/work-app/ccache
@@ -548,7 +559,7 @@ jobs:
         run: bash .github/ci/stop-build.sh
 
       - name: Room for the compiler cache
-        if: always() && (github.ref == 'refs/heads/main' || failure())
+        if: always() && steps.ccache.outcome == 'success' && steps.build.outcome != 'skipped' && (github.ref == 'refs/heads/main' || failure())
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -556,15 +567,19 @@ jobs:
 
       - name: Save the compiler cache
         # main only (caches of other refs serve only that ref and fill the
-        # 10 GB quota), or a build stopped at the time limit, for its rerun
-        if: always() && (github.ref == 'refs/heads/main' || failure())
+        # 10 GB quota), or a build stopped at the time limit, for its rerun;
+        # only a cache restored whole and a build that ran: a run cancelled
+        # during the restore (run 50662898242, Windows) saved 62 of 739 MB
+        # and deleted the whole one as older, so the next build started
+        # almost from scratch (VTK alone 2 hours)
+        if: always() && steps.ccache.outcome == 'success' && steps.build.outcome != 'skipped' && (github.ref == 'refs/heads/main' || failure())
         uses: actions/cache/save@v6
         with:
           path: /Users/runner/work-app/ccache
           key: ccache-macos-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Delete the older compiler caches
-        if: always() && (github.ref == 'refs/heads/main' || failure())
+        if: always() && steps.ccache.outcome == 'success' && steps.build.outcome != 'skipped' && (github.ref == 'refs/heads/main' || failure())
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
