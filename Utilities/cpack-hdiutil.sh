@@ -89,6 +89,23 @@ detach_volume() {
   return 1
 }
 
+attach_image() {
+  # attach_image <image> [options]: $output, and $volume (in /Volumes, where
+  # mdutil can turn Spotlight off: not in another folder, part of the data
+  # volume of the system for mdutil)
+  note "hdiutil attach -nobrowse -noverify -noautoopen $*"
+  output=$(limit 600 "$hdiutil" attach -nobrowse -noverify -noautoopen "$@" 2>&1)
+  limited $? attach
+  attached=$?
+  echo "$output" >> "$log"
+  volume=$(echo "$output" | grep -o '/Volumes/.*' | head -1)
+  if [ "$attached" -eq 0 ] && [ -n "$volume" ]; then
+    { limit 60 mdutil -i off "$volume" || limit 60 sudo -n mdutil -i off "$volume"; } >> "$log" 2>&1 \
+      || note "Spotlight could not be turned off on $volume"
+  fi
+  return "$attached"
+}
+
 create_from_folder() {
   # create [-ov] -srcfolder <folder> [-volname <name>] [-fs <fs>]
   # [-format UDRW] <image> (the call of CPack); status 64 for other options
@@ -120,18 +137,16 @@ create_from_folder() {
   limit 600 "$hdiutil" create $overwrite -size "${mb}m" -type UDIF \
     -fs "$fs" -volname "$volname" "$image" >> "$log" 2>&1
   limited $? create || return
-  mountpoint=$(mktemp -d "${TMPDIR:-/tmp}/cpack-hdiutil.XXXXXX") || return
-  note "create $image: attached at $mountpoint"
-  limit 600 "$hdiutil" attach -nobrowse -noverify -noautoopen -mountpoint "$mountpoint" "$image" >> "$log" 2>&1
-  limited $? attach || { rmdir "$mountpoint"; return 1; }
-  { limit 60 mdutil -i off "$mountpoint" || limit 60 sudo -n mdutil -i off "$mountpoint"; } >> "$log" 2>&1 \
-    || note "Spotlight could not be turned off on $mountpoint"
-  limit 2400 ditto "$srcfolder" "$mountpoint" >> "$log" 2>&1
+  attach_image "$image" || return 1
+  if [ -z "$volume" ]; then
+    note "create $image: no volume in the output of the attach"
+    return 1
+  fi
+  limit 2400 ditto "$srcfolder" "$volume" >> "$log" 2>&1
   limited $? ditto
   copied=$?
   [ "$copied" -eq 0 ] || note "create $image: the copy failed (status $copied)"
-  detach_volume "$mountpoint" || return 1
-  rmdir "$mountpoint" 2>/dev/null
+  detach_volume "$volume" || return 1
   [ "$copied" -eq 0 ] || return 1
   note "create $image: done"
 }
@@ -152,17 +167,9 @@ case "$1" in
     ;;
   attach)
     shift
-    note "hdiutil attach -nobrowse -noverify -noautoopen $*"
-    output=$(limit 600 "$hdiutil" attach -nobrowse -noverify -noautoopen "$@" 2>&1)
-    limited $? attach
+    attach_image "$@"
     status=$?
     echo "$output"
-    echo "$output" >> "$log"
-    volume=$(echo "$output" | grep -o '/Volumes/.*' | head -1)
-    if [ "$status" -eq 0 ] && [ -n "$volume" ]; then
-      { limit 60 mdutil -i off "$volume" || limit 60 sudo -n mdutil -i off "$volume"; } >> "$log" 2>&1 \
-        || note "Spotlight could not be turned off on $volume"
-    fi
     exit "$status"
     ;;
   detach)
