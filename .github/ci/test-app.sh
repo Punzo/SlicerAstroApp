@@ -112,9 +112,10 @@ fi
 watchdog=$!
 trap 'kill $watchdog 2>/dev/null || true' EXIT
 
+# the time limit of each test: SlicerAstro_TEST_TIMEOUT (configuration)
 cd "$TESTS"
 status=0
-${RUN[@]+"${RUN[@]}"} ctest -C Release -j "$JOBS_TESTS" --output-on-failure --timeout 1800 ${STOP[@]+"${STOP[@]}"} \
+${RUN[@]+"${RUN[@]}"} ctest -C Release -j "$JOBS_TESTS" --output-on-failure ${STOP[@]+"${STOP[@]}"} \
   --output-log "$WORK/ctest-full.log" ${CTEST_INCLUDE:+-R "$CTEST_INCLUDE"} ${CTEST_EXCLUDE:+-E "$CTEST_EXCLUDE"} 2>&1 | tee "$WORK/ctest.log" || status=$?
 kill $watchdog 2>/dev/null || true
 

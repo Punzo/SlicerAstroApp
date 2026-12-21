@@ -181,6 +181,10 @@ set(Slicer_QTSCRIPTEDMODULES_DISABLED
 # taken from a local checkout: -D<name>_SOURCE_DIR:PATH=/path/to/<name>
 set(SlicerAstro_BUILD_TESTING ${BUILD_TESTING})
 mark_as_superbuild(SlicerAstro_BUILD_TESTING:BOOL)
+# the time limit of a test of SlicerAstro (seconds): longer where the tests
+# render much slower (the CI: the software OpenGL of the macOS runners)
+set(SlicerAstro_TEST_TIMEOUT 900 CACHE STRING "Time limit of a test of SlicerAstro (seconds)")
+mark_as_superbuild(SlicerAstro_TEST_TIMEOUT:STRING)
 
 macro(slicerastroapp_add_extension name repository tag)
   if(NOT DEFINED ${name}_SOURCE_DIR)
@@ -273,7 +277,7 @@ if(NOT APPLE)
   endforeach()
 endif()
 slicerastroapp_add_extension(SlicerAstro
-  Punzo/SlicerAstro f49ba5cbf25e49fada73e2360d400026baea8b66) # main
+  Punzo/SlicerAstro fc0e7e0b513a7f9ea40b0477edd1d6323dd2935b) # main
 
 #-----------------------------------------------------------------------------
 # Add Slicer sources
