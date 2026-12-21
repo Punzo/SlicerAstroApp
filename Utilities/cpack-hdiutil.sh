@@ -53,18 +53,53 @@ holders() {
   { limit 60 sudo -n lsof -nP 2>/dev/null || limit 60 lsof -nP 2>/dev/null; } | grep -F "$1" | head -20 >> "$log"
 }
 
+still_attached() {
+  # still_attached /dev/diskN: the disk image is still attached
+  limit 60 "$hdiutil" info 2>/dev/null | grep -q "^$1[[:space:]]"
+}
+
 detach_volume() {
-  # detach_volume "<volume>" [options]: retried, then forced, then diskutil
-  volume=$1
+  # detach_volume <volume or /dev/diskN> [options]: the disk image of the
+  # volume detached (its device: once the volume is unmounted its folder is
+  # gone, and a detach of the folder then fails with "No such file or
+  # directory" while the image can still be attached); retried, then forced,
+  # then diskutil. Done as soon as the image is no longer attached: an
+  # attempt stopped at its time limit can still detach it (macos-15 arm64,
+  # 2026-12-20: 5 minutes of attempts on a volume already gone).
+  target=$1
+  shift
+  case "$target" in
+    /dev/*)
+      device=$target
+      volume=$(mount | grep "^${device}s[0-9]* on " | sed -E 's/^[^ ]+ on (.*) \([^)]*\)$/\1/' | head -1)
+      ;;
+    *)
+      volume=$target
+      device=$(mount | grep -F " on $volume (" | cut -d ' ' -f 1 | head -1)
+      ;;
+  esac
+  device=$(echo "$device" | sed -E 's|^(/dev/disk[0-9]+).*|\1|')
+  if [ -z "$device" ]; then
+    note "detach $volume: not mounted"
+    return 0
+  fi
+  name="$device${volume:+ ($volume)}"
   waited=0
   attempt=1
   while [ "$waited" -lt 300 ]; do
-    if output=$(limit 120 "$hdiutil" detach "$@" 2>&1); then
-      note "detach $volume: done (attempt $attempt, after ${waited} s)"
+    output=$(limit 120 "$hdiutil" detach "$device" "$@" 2>&1)
+    detached=$?
+    if [ "$detached" -eq 0 ]; then
+      note "detach $name: done (attempt $attempt, after ${waited} s)"
       return 0
     fi
-    note "detach $volume: attempt $attempt failed: $output"
-    if [ "$attempt" -eq 1 ] || [ $((attempt % 6)) -eq 0 ]; then
+    # status 142: the attempt stopped at its time limit
+    if ! still_attached "$device"; then
+      note "detach $name: done (attempt $attempt, after ${waited} s; hdiutil status $detached: $output)"
+      return 0
+    fi
+    note "detach $name: attempt $attempt failed (status $detached): $output"
+    if [ -n "$volume" ] && { [ "$attempt" -eq 1 ] || [ $((attempt % 6)) -eq 0 ]; }; then
       holders "$volume"
     fi
     sleep 10
@@ -72,33 +107,34 @@ detach_volume() {
     attempt=$((attempt + 1))
   done
 
-  note "detach $volume: forcing"
-  if limit 120 "$hdiutil" detach -force "$@" >> "$log" 2>&1; then
-    note "detach $volume: done (forced)"
+  note "detach $name: forcing"
+  if limit 120 "$hdiutil" detach -force "$device" "$@" >> "$log" 2>&1 || ! still_attached "$device"; then
+    note "detach $name: done (forced)"
     return 0
   fi
-  holders "$volume"
-  note "detach $volume: unmounting with diskutil"
-  limit 120 diskutil unmount force "$volume" >> "$log" 2>&1
-  if limit 120 "$hdiutil" detach -force "$@" >> "$log" 2>&1 || ! mount | grep -qF " on $volume "; then
-    note "detach $volume: done after diskutil"
+  [ -z "$volume" ] || holders "$volume"
+  note "detach $name: unmounting with diskutil"
+  limit 120 diskutil unmountDisk force "$device" >> "$log" 2>&1
+  if limit 120 "$hdiutil" detach -force "$device" "$@" >> "$log" 2>&1 || ! still_attached "$device"; then
+    note "detach $name: done after diskutil"
     return 0
   fi
-  note "detach $volume: failed"
+  note "detach $name: failed"
   limit 60 "$hdiutil" info >> "$log" 2>&1
   return 1
 }
 
 attach_image() {
-  # attach_image <image> [options]: $output, and $volume (in /Volumes, where
-  # mdutil can turn Spotlight off: not in another folder, part of the data
-  # volume of the system for mdutil)
+  # attach_image <image> [options]: $output, $device (/dev/diskN) and
+  # $volume (in /Volumes, where mdutil can turn Spotlight off: not in another
+  # folder, part of the data volume of the system for mdutil)
   note "hdiutil attach -nobrowse -noverify -noautoopen $*"
   output=$(limit 600 "$hdiutil" attach -nobrowse -noverify -noautoopen "$@" 2>&1)
   limited $? attach
   attached=$?
   echo "$output" >> "$log"
   volume=$(echo "$output" | grep -o '/Volumes/.*' | head -1)
+  device=$(echo "$output" | grep -o '^/dev/disk[0-9]*' | head -1)
   if [ "$attached" -eq 0 ] && [ -n "$volume" ]; then
     { limit 60 mdutil -i off "$volume" || limit 60 sudo -n mdutil -i off "$volume"; } >> "$log" 2>&1 \
       || note "Spotlight could not be turned off on $volume"
@@ -146,7 +182,7 @@ create_from_folder() {
   limited $? ditto
   copied=$?
   [ "$copied" -eq 0 ] || note "create $image: the copy failed (status $copied)"
-  detach_volume "$volume" || return 1
+  detach_volume "${device:-$volume}" || return 1
   [ "$copied" -eq 0 ] || return 1
   note "create $image: done"
 }
