@@ -51,7 +51,9 @@ for platform in linux windows macos-arm64 macos-x86_64; do
   esac
   ok=false
   if [ -n "$run" ]; then
-    result=$(awk -F '\t' -v job="$job" '$1 ~ job { print $2 }' <<< "$smoke" | tail -1)
+    # the pattern through the environment, as it is: awk -v would process its
+    # backslashes (\( becoming a group, matching no macOS job)
+    result=$(JOB="$job" awk -F '\t' '$1 ~ ENVIRON["JOB"] { print $2 }' <<< "$smoke" | tail -1)
     if [ "$result" != success ]; then
       note "$platform: the smoke test of run $run: ${result:-no job}: built again"
     elif ! gh run download "$run" -R "$repo" -n "SlicerAstro-$platform" -D "$DEST/$platform" > /dev/null 2>&1; then
