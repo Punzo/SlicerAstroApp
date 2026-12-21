@@ -40,11 +40,15 @@ repository.
   administrator rights needed).
 - **macOS**: open the `.dmg` and drag SlicerAstro into Applications.
 
-The packages are not signed. On first start, Windows SmartScreen shows
-"Windows protected your PC": choose *More info* > *Run anyway*. macOS reports
-that the application "cannot be opened because the developer cannot be
-verified": right-click (or Ctrl-click) the application, choose *Open*, then
-*Open* again (or allow it in System Settings > Privacy & Security).
+The packages are not signed with a certificate (Windows) nor notarized by
+Apple (macOS). On first start, Windows SmartScreen shows "Windows protected
+your PC": choose *More info* > *Run anyway*. macOS does not open the
+application ("Apple could not verify “SlicerAstro” is free of malware"):
+on macOS 15 (Sequoia) and later click *Done*, then *Open Anyway* in System
+Settings > Privacy & Security (and confirm with your password); on macOS 14
+and earlier right-click (or Ctrl-click) the application, choose *Open*, then
+*Open* again. Or, in the Terminal:
+`xattr -dr com.apple.quarantine /Applications/SlicerAstro*.app`.
 
 Virtual reality
 ---------------
