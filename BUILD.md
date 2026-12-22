@@ -124,7 +124,9 @@ platforms that succeed:
 Every run smoke-tests the packages (they start, the modules and Python
 packages load, a FITS cube loads). The CI also runs the tests of SlicerAstro
 (the ones of its own CI, on Linux only there) on Linux, Windows and macOS, in
-the build tree: the runs of a push, of a pull request, and the runs started by
+the build tree, after those of the forks (`.github/ci/test-app.sh`): the tests
+Punzo/VTK adds to VTK (`.github/ci/vtk-tests`), and the ones of 3D Slicer for the
+volume rendering, the segmentations and the segment editor. They run in the runs of a push, of a pull request, and the runs started by
 hand (`gh workflow run app.yml -R Punzo/SlicerAstroApp`; without the tests:
 `-f tests=false`). The releases do not run them: their packages are those of
 the CI of the commit (below). The test logs, the application logs, the
