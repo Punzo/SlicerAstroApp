@@ -256,6 +256,24 @@ jobs:
         # build tree: a library loaded from the build tree fails as for users
         run: .github/ci/smoke-test-docker.sh ubuntu:22.04 "$WORK/app/packages" "$WORK/smoke"
 
+      # the application started as a user starts it (the AstroWorkbench, not
+      # --testing): the time to the open interface and its responsiveness;
+      # the stacks of a hang
+      - name: Startup of the application
+        # the Workbench (300 s at most), WEIN069 (300 s at most), the
+        # diagnostics of a hang
+        timeout-minutes: 20
+        run: .github/ci/smoke-test-docker.sh ubuntu:22.04 "$WORK/app/packages" "$WORK/smoke" startup
+
+      # always (the timings of the startup and the responsiveness)
+      - name: Startup logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: startup-logs-linux
+          path: /mnt/work/smoke/smoke/startup/
+          if-no-files-found: ignore
+
       # the tests of SlicerAstro in the build tree (env RUN_TESTS)
       - name: Tests of SlicerAstro
         id: tests
@@ -425,6 +443,24 @@ jobs:
           S/.github/ci/windows-mesa.sh "$WORK/mesa"
           python -m pip install -q pefile
           SMOKE_OPENGL_DIR="$WORK/mesa" S/.github/ci/smoke-test.sh "$WORK/app/packages" "$WORK/smoke"
+
+      # the application started as a user starts it (the AstroWorkbench, not
+      # --testing): the time to the open interface and its responsiveness;
+      # the Python stacks of a hang
+      - name: Startup of the application
+        # the Workbench (300 s at most), WEIN069 (300 s at most), the
+        # diagnostics of a hang
+        timeout-minutes: 20
+        run: S/.github/ci/startup-test.sh "$WORK/smoke"
+
+      # always (the timings of the startup and the responsiveness)
+      - name: Startup logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: startup-logs-windows
+          path: C:/W/smoke/startup/
+          if-no-files-found: ignore
 
       # the tests of SlicerAstro in the build tree (env RUN_TESTS), with the
       # OpenGL of Mesa
@@ -597,6 +633,27 @@ jobs:
 
       - name: Smoke test of the package
         run: .github/ci/smoke-test.sh "$WORK/app/packages" "$WORK/smoke"
+
+      # the application started as a user starts it (the AstroWorkbench, not
+      # --testing): the time to the open interface and its responsiveness;
+      # the system, the GPU, the signatures and Gatekeeper (macos-info.txt),
+      # native profiles of a slow startup, the stacks and the crash report of
+      # a hang, the system log
+      - name: Startup of the application
+        # the Workbench (300 s at most), WEIN069 (300 s at most), the
+        # diagnostics of a hang
+        timeout-minutes: 20
+        run: .github/ci/startup-test.sh "$WORK/smoke"
+
+      # always (the timings of the startup and the responsiveness, the
+      # information of the system and of the package)
+      - name: Startup logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: startup-logs-macos-${{ matrix.arch }}
+          path: /Users/runner/work-app/smoke/startup/
+          if-no-files-found: ignore
 
       # the tests of SlicerAstro in the build tree (env RUN_TESTS)
       - name: Tests of SlicerAstro
