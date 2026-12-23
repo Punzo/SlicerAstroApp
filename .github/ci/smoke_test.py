@@ -75,6 +75,23 @@ def ffmpeg():
     return os.path.basename(programs[0])
 
 
+def licences():
+    """The licences of the third-party software, and where its source code is
+    (the GPL asks for both)."""
+    import glob
+
+    folders = glob.glob(os.path.join(slicer.app.slicerHome, "share", "*", "qt-loadable-modules", "SlicerAstro", "Licenses"))
+    assert len(folders) == 1, folders
+    texts = {}
+    for name in ("LICENSE", "README.md", "GPL-2.txt", "GPL-3.txt", "LGPL-3.txt"):
+        with open(os.path.join(folders[0], name), encoding="utf-8") as file:
+            texts[name] = file.read()
+    # (the version written there is the one of the package)
+    from importlib.metadata import version
+    assert f"imageio-ffmpeg) {version('imageio-ffmpeg')} " in texts["README.md"].replace("\n", " "), "another FFmpeg"
+    return ", ".join(texts)
+
+
 def qtPlugins():
     import qt
     # SVG icons at any size (icon engine) and the CTK and Slicer widgets of
@@ -125,6 +142,7 @@ check("application", application)
 check("SlicerAstro modules", modules)
 check("Python packages (astropy, pyvo, astroquery)", pythonPackages)
 check("FFmpeg", ffmpeg)
+check("Licences", licences)
 check("Qt plugins", qtPlugins)
 check("Sky search (database, worker process, HTTPS)", skySearch)
 check("FITS cube loaded as an astro volume", loadCube)
