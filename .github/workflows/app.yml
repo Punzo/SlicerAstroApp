@@ -706,6 +706,14 @@ jobs:
           name: SlicerAstro-linux
           path: ${{ runner.temp }}/package
 
+      # before the build: the base image is on ghcr.io too, which limits the
+      # downloads without a login by address, shared by the machines of GitHub
+      # (429 Too Many Requests)
+      - name: Log in to ghcr.io
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
       - uses: docker/setup-buildx-action@v4
 
       - name: Build the image
@@ -728,12 +736,9 @@ jobs:
 
       - name: Push to ghcr.io
         if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/slicerastroappweb
           version=${GITHUB_REF_NAME#v}
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker tag slicerastroappweb:ci "$image:$version"
           docker push "$image:$version"
           # latest: the last stable release; preview: the last preview release
