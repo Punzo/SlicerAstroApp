@@ -24,8 +24,8 @@
 # release vX.Y.Z-<date of the commit>. The run of the tag (input
 # packages_run=<the CI run of the commit>, or found by the job packages for a
 # tag pushed by hand) takes the package of each platform from that run when
-# it is there and its smoke test passed, and builds only the others (no
-# tests). A Stable release (vX.Y.Z, no date) is built: release.sh starts the
+# it is there and passed its tests (smoke test and startup), and builds only
+# the others (no tests of SlicerAstro). A Stable release (vX.Y.Z, no date) is built: release.sh starts the
 # run of main with the input release=<tag>, without tests, then the run of the
 # tag reuses its packages.
 name: SlicerAstroApp
@@ -77,7 +77,7 @@ env:
 jobs:
   # the run of a release tag: the package of each platform taken from the CI
   # run of the commit (packages_run, or the run of the push to main of the
-  # commit) when it passed its smoke test (.github/ci/reuse-packages.sh); the
+  # commit) when it passed its tests (.github/ci/reuse-packages.sh); the
   # build jobs build only the others. Never fails: a platform not reused is
   # built.
   packages:
@@ -772,22 +772,57 @@ jobs:
           retention-days: 7
 
   release:
-    # Publish completed OS packages even when another platform or the web image
+    # Publish the OS packages that passed their tests even when another platform or the web image
     # failed. The release step fails only when no package was produced.
     if: ${{ always() && startsWith(github.ref, 'refs/tags/v') }}
     needs: [packages, linux, windows, macos, web]
     runs-on: ubuntu-24.04
     permissions:
+      actions: read
       contents: write
     steps:
-      - name: Prepare package directory
-        run: mkdir -p packages
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/ci
+
+      # The packages reused (tested in the CI run they come from) and those of
+      # the jobs of this run that passed the tests of the package; the image
+      # of the web is uploaded only after its test.
+      - name: Packages to publish
+        id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LINUX_REUSED: ${{ needs.packages.outputs.linux == 'true' }}
+          WINDOWS_REUSED: ${{ needs.packages.outputs.windows == 'true' }}
+          PACKAGES: ${{ needs.packages.result }}
+          MACOS_BUILT: ${{ needs.packages.outputs.macos }}
+        run: |
+          mkdir -p packages
+          names=web-image
+          tested=$(.github/ci/tested-packages.sh "$GITHUB_RUN_ID" || true)
+          if [ "$LINUX_REUSED" = true ]; then tested+=$'\nlinux'; fi
+          if [ "$WINDOWS_REUSED" = true ]; then tested+=$'\nwindows'; fi
+          for arch in arm64 x86_64; do
+            if [ "$PACKAGES" = success ] && [[ "$MACOS_BUILT" != *"\"$arch\""* ]]; then
+              tested+=$'\n'macos-$arch
+            fi
+          done
+          for platform in linux windows macos-arm64 macos-x86_64; do
+            if grep -qx "$platform" <<< "$tested"; then
+              names+=,$platform
+            else
+              echo "::warning title=Release::no package for $platform: it was not built or did not pass its tests"
+            fi
+          done
+          echo "$names"
+          # (the last name: the pattern needs two or more)
+          echo "pattern=SlicerAstro-{$names,none}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           path: packages
-          pattern: SlicerAstro-*
+          pattern: ${{ steps.tested.outputs.pattern }}
           merge-multiple: true
 
       # A draft (published by hand) until the repository variable

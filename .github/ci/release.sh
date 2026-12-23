@@ -18,7 +18,7 @@
 #       it;
 #   cd: then the tag on that commit and the SlicerAstroApp workflow of the
 #       tag, with the input packages_run=<the run of the ci>: the package of
-#       each platform of the ci that passed its smoke test, and the release;
+#       each platform of the ci that passed its tests, and the release;
 #       the others built again (no tests).
 # A job of GitHub stops after 6 hours: before that, the workflow starts itself
 # again, with the input "resume" saying where it was, at most 8 times.
@@ -145,7 +145,7 @@ if [ "$stage" = ci ]; then
   wait_run "SlicerAstro CI" "$astro_repo" "$astro_run" no
   # The run of the push runs the tests: not run again. A platform that failed
   # (or a run cancelled by a newer push) does not stop the release: the run of
-  # the tag reuses the packages that passed their smoke test and builds the
+  # the tag reuses the packages that passed their tests and builds the
   # others.
   [ "$(gh api "repos/$repo/actions/runs/$run" --jq .event)" = push ] && rerun=no || rerun=yes
   wait_run "SlicerAstroApp CI" "$repo" "$run" "$rerun" yes

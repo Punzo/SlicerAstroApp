@@ -1,9 +1,10 @@
 #!/bin/bash
 # The packages of a release tag taken from the CI run of its commit (the job
 # packages of app.yml, in the run of a v* tag): for each platform, the package
-# of that run is reused when its job passed the smoke test of the package and
-# the package has the version of the tag (SlicerAstro-<version>-<platform>);
-# the other platforms are built by the run of the tag (without the tests).
+# of that run is reused when its job passed the tests of the package
+# (tested-packages.sh) and the package has the version of the tag
+# (SlicerAstro-<version>-<platform>); the other platforms are built by the run
+# of the tag (without the tests of SlicerAstro).
 #
 #   reuse-packages.sh <download dir>
 #
@@ -33,29 +34,18 @@ if [ -n "$run" ]; then
   fi
 fi
 
-# the result of the smoke test of each job of the run (its last attempt)
-smoke=
+# the platforms whose package passed its tests (the others: why, in the log)
+tested=
 if [ -n "$run" ]; then
-  smoke=$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100" \
-    --jq '.jobs[] | "\(.name)\t\([.steps[] | select(.name == "Smoke test of the package") | .conclusion][0] // "none")"' \
-    2>/dev/null || true)
+  tested=$("$(dirname "$0")/tested-packages.sh" "$run" || true)
 fi
 
 reused=() built=() macos=()
 for platform in linux windows macos-arm64 macos-x86_64; do
-  case $platform in
-    linux) job='^linux$' ;;
-    windows) job='^windows$' ;;
-    macos-arm64) job='^macos \(.*arm64\)$' ;;
-    macos-x86_64) job='^macos \(.*x86_64\)$' ;;
-  esac
   ok=false
   if [ -n "$run" ]; then
-    # the pattern through the environment, as it is: awk -v would process its
-    # backslashes (\( becoming a group, matching no macOS job)
-    result=$(JOB="$job" awk -F '\t' '$1 ~ ENVIRON["JOB"] { print $2 }' <<< "$smoke" | tail -1)
-    if [ "$result" != success ]; then
-      note "$platform: the smoke test of run $run: ${result:-no job}: built again"
+    if ! grep -qx "$platform" <<< "$tested"; then
+      note "$platform: the package of run $run did not pass its tests: built again"
     elif ! gh run download "$run" -R "$repo" -n "SlicerAstro-$platform" -D "$DEST/$platform" > /dev/null 2>&1; then
       note "$platform: no package in run $run (expired?): built again"
     elif ! ls "$DEST/$platform" | grep -qE "^SlicerAstro-${version//./\\.}-(linux|win|macosx)-"; then

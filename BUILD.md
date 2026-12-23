@@ -197,10 +197,12 @@ It releases the head of `main`:
 4. Then the tag on the commit (an annotated tag), and the run of `app.yml` on
    the tag with the input `packages_run=<the run of step 2>`: its job
    `packages` (`.github/ci/reuse-packages.sh`) takes the package of each
-   platform of step 2 whose smoke test passed, and the release is made from
+   platform of step 2 that passed the smoke test and the startup test of the
+   package (`.github/ci/tested-packages.sh`), and the release is made from
    them, in minutes. Only the platforms missing there (failed, cancelled,
-   expired) are built again, without the tests. Failed jobs run again up to
-   3 attempts.
+   expired) are built again, without the tests of SlicerAstro; a package that
+   does not pass the same two tests is not published. Failed jobs run again
+   up to 3 attempts.
 
 It checks the runs every 5 minutes. A job of GitHub stops after 6 hours:
 before that, the workflow starts a new run of itself, which goes on where it
