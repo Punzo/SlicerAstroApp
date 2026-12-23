@@ -17,6 +17,7 @@ What is pinned (top-level `CMakeLists.txt`)
 | SlicerAstro | [Punzo/SlicerAstro](https://github.com/Punzo/SlicerAstro) | commit SHA |
 | SlicerVirtualReality (Windows, Linux) | [Punzo/SlicerVirtualReality](https://github.com/Punzo/SlicerVirtualReality), branch `slicerastro-app`: upstream with the bindings of bare hands (`XR_EXT_hand_interaction`) | commit SHA |
 | Python packages (astropy, pyvo, astroquery, ...) | PyPI wheels | `SuperBuild/Python/python-astro-requirements.txt` (versions and hashes) |
+| FFmpeg, a separate program under the GPL-3 | in the PyPI wheels of [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) | with the Python packages; the same version in SlicerAstro, `AstroVolume/Widgets/qSlicerAstroFFmpeg.cxx` (installed on request in the extension) |
 
 The third-party libraries of SlicerAstro (cfitsio, WCSLIB, FFTW, ERFA,
 3DBarolo) come with its superbuild files (`SlicerAstro/SuperBuild`).

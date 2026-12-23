@@ -59,6 +59,22 @@ def pythonPackages():
     return f"astropy {astropy.__version__}, pyvo {pyvo.__version__}, astroquery {astroquery.__version__}"
 
 
+def ffmpeg():
+    """The program of the MP4 and GIF movies, in the package imageio-ffmpeg:
+    found by SlicerAstro, starts, and writes H.264."""
+    import subprocess
+
+    import imageio_ffmpeg
+    folder = os.path.join(os.path.dirname(imageio_ffmpeg.__file__), "binaries")
+    programs = [os.path.join(folder, name) for name in os.listdir(folder) if name.startswith("ffmpeg-")]
+    assert len(programs) == 1, programs
+    output = subprocess.run([programs[0], "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=120)
+    assert output.returncode == 0, output.stderr[-500:]
+    assert "libx264" in output.stdout, output.stdout[-500:]
+    assert slicer.qSlicerAstroFFmpegMessage().program(), "not found by SlicerAstro"
+    return os.path.basename(programs[0])
+
+
 def qtPlugins():
     import qt
     # SVG icons at any size (icon engine) and the CTK and Slicer widgets of
@@ -108,6 +124,7 @@ def loadCube():
 check("application", application)
 check("SlicerAstro modules", modules)
 check("Python packages (astropy, pyvo, astroquery)", pythonPackages)
+check("FFmpeg", ffmpeg)
 check("Qt plugins", qtPlugins)
 check("Sky search (database, worker process, HTTPS)", skySearch)
 check("FITS cube loaded as an astro volume", loadCube)

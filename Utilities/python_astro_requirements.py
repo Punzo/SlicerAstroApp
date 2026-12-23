@@ -27,6 +27,7 @@ PACKAGES = [
     ("cffi", "2.1.1", 'sys_platform == "linux"', "required by cryptography"),
     ("pycparser", "3.12", 'sys_platform == "linux"', "required by cffi"),
     ("pywin32-ctypes", sys.argv[1], 'sys_platform == "win32"', "required by keyring on Windows"),
+    ("imageio-ffmpeg", "0.8.2", None, "the FFmpeg program (GPL-3): MP4 and GIF movies of the views"),
 ]
 
 out = []

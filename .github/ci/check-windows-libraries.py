@@ -15,7 +15,8 @@ import pefile
 # dxva2 (DirectX Video Acceleration) and evr (Enhanced Video Renderer), used
 # by the Qt Multimedia plugins, are part of desktop Windows (Media Foundation)
 # but missing on the Windows Server image of the CI runners. mscms (Windows
-# Color System): the platform plugin of Qt 6.12 (qwindows.dll).
+# Color System): the platform plugin of Qt 6.12 (qwindows.dll). avicap32
+# (Video for Windows): the FFmpeg program of imageio-ffmpeg.
 SYSTEM = re.compile(
     r"^(api-ms-|ext-ms-|kernel32|kernelbase|ntdll|user32|gdi32|gdiplus|advapi32|shell32|shlwapi|ole32|oleaut32|"
     r"oleacc|comdlg32|comctl32|ws2_32|wsock32|winmm|version|imm32|setupapi|cfgmgr32|crypt32|bcrypt|ncrypt|"
@@ -23,7 +24,7 @@ SYSTEM = re.compile(
     r"imagehlp|psapi|rpcrt4|mpr|winspool|d3d|dxgi|dwrite|dcomp|authz|normaliz|wininet|winhttp|powrprof|"
     r"propsys|mf|hid|shcore|msimg32|usp10|wldap32|avrt|ksuser|mmdevapi|ntdsapi|virtdisk|credui|cryptui|msi|"
     r"wintrust|msvcrt|msvcp140|vcruntime140|vcomp140|concrt140|ucrtbase|comsupp|uiautomationcore|wer|esent|"
-    r"clbcatq|cabinet|xmllite|icuuc|icuin|icu\.dll|dxcore|vulkan-1|dxva2|evr\.dll|mscms)", re.I)
+    r"clbcatq|cabinet|xmllite|icuuc|icuin|icu\.dll|dxcore|vulkan-1|dxva2|evr\.dll|mscms|avicap32)", re.I)
 
 
 def main(root):

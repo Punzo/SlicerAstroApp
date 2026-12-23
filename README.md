@@ -15,7 +15,8 @@ The application contains everything it needs and works offline:
 
 - the SlicerAstro extension and the 3D Slicer modules it uses (no medical
   modules, no extensions manager);
-- the Python packages of SlicerAstro: astropy, pyvo and astroquery.
+- the Python packages of SlicerAstro: astropy, pyvo and astroquery;
+- the FFmpeg program, for the MP4 and GIF movies of the views.
 
 SlicerAstro 2.0 is built on the current 3D Slicer (5.13) with Qt 6.
 
@@ -106,4 +107,7 @@ License
 -------
 
 SlicerAstro is distributed under the BSD 3-Clause License, 3D Slicer under the
-3D Slicer license: see [LICENSE](LICENSE).
+3D Slicer license: see [LICENSE](LICENSE). The packages contain other software
+with its own licenses, among them 3DBarolo and FFTW (GPL-2) and the FFmpeg
+program (GPL-3): see
+[Licence](https://slicerastro.readthedocs.io/en/latest/about/license.html).
