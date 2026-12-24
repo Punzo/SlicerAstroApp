@@ -12,8 +12,8 @@ What is pinned (top-level `CMakeLists.txt`)
 
 | Source | Repository | Pin |
 | --- | --- | --- |
-| 3D Slicer | [Punzo/Slicer](https://github.com/Punzo/Slicer), branch `slicerastro-app`: upstream `main` with the Markups measurement panel (Slicer PR #6662), the layout set up again after loading a scene, the packaging of Qt and Qt Multimedia, the macOS bundle fixes, the spin boxes of the segment editor effects with Qt 6, and VTK from Punzo/VTK | commit SHA |
-| VTK | [Punzo/VTK](https://github.com/Punzo/VTK), branch `slicerastro-app`: the VTK of 3D Slicer with the OpenXR fixes for Linux (bare hands, passthrough); it needs the `v9.6.x` tags | pinned by `SuperBuild/External_VTK.cmake` of the Slicer branch |
+| 3D Slicer | [Punzo/Slicer](https://github.com/Punzo/Slicer), branch `slicerastro-app`: upstream `main` with the Markups measurement panel (Slicer PR #6662), the layout set up again after loading a scene, the packaging of Qt and Qt Multimedia, the macOS bundle fixes, the spin boxes of the segment editor effects with Qt 6, the 3D rendering of cubes larger than the GPU memory, less memory and time for the masks of large cubes, and VTK from Punzo/VTK | commit SHA |
+| VTK | [Punzo/VTK](https://github.com/Punzo/VTK), branch `slicerastro-app`: the VTK of 3D Slicer with the OpenXR fixes for Linux (bare hands, passthrough) and the out-of-core GPU volume rendering; it needs the `v9.6.x` tags | pinned by `SuperBuild/External_VTK.cmake` of the Slicer branch |
 | SlicerAstro | [Punzo/SlicerAstro](https://github.com/Punzo/SlicerAstro) | commit SHA |
 | SlicerVirtualReality (Windows, Linux) | [Punzo/SlicerVirtualReality](https://github.com/Punzo/SlicerVirtualReality), branch `slicerastro-app`: upstream with the bindings of bare hands (`XR_EXT_hand_interaction`) | commit SHA |
 | Python packages (astropy, pyvo, astroquery, ...) | PyPI wheels | `SuperBuild/Python/python-astro-requirements.txt` (versions and hashes) |

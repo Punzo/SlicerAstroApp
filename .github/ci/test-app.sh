@@ -174,7 +174,7 @@ fi
 # own VTK (GPU ray casting of blank voxels, out-of-core rendering), so they are
 # run here, first (about a minute, before the time limit can stop them). Their
 # output: slicer-ctest.log, logs/slicer-ctest/, slicer-summary.md.
-SLICER_TESTS=${SLICER_TESTS-^vtkMRMLVolumeRendering|^vtkSegmentation|^vtkMRMLSubjectHierarchyNodeTest|^py_nomainwindow_Segment}
+SLICER_TESTS=${SLICER_TESTS-^vtkMRMLVolumeRendering|^vtkSegmentation|^vtkMRMLSubjectHierarchyNodeTest|^py_nomainwindow_Segment|^py_VolumeRenderingSharedMemoryTest}
 if [ -n "$SLICER_TESTS" ]; then
   slicerStatus=0
   (cd "$BUILD/Slicer-build" && ${RUN[@]+"${RUN[@]}"} ctest -C Release --output-on-failure --timeout 600 \

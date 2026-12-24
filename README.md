@@ -39,17 +39,21 @@ repository.
   Ubuntu) with its icon. The entry follows the copy last started.
 - **Windows**: run the installer (it installs for the current user, no
   administrator rights needed).
-- **macOS**: open the `.dmg` and drag SlicerAstro into Applications.
+- **macOS** (15 or later): open the `.dmg` and drag SlicerAstro into
+  Applications.
 
 The packages are not signed with a certificate (Windows) nor notarized by
 Apple (macOS). On first start, Windows SmartScreen shows "Windows protected
 your PC": choose *More info* > *Run anyway*. macOS does not open the
 application ("Apple could not verify “SlicerAstro” is free of malware"):
-on macOS 15 (Sequoia) and later click *Done*, then *Open Anyway* in System
-Settings > Privacy & Security (and confirm with your password); on macOS 14
-and earlier right-click (or Ctrl-click) the application, choose *Open*, then
-*Open* again. Or, in the Terminal:
-`xattr -dr com.apple.quarantine /Applications/SlicerAstro*.app`.
+click *Done*, then *Open Anyway* in System Settings > Privacy & Security (and
+confirm with your password). If it still does not open after *Open Anyway* (no
+window, no message), allow its executable too: *Show Package Contents* of the
+application, double-click *Contents/MacOS/SlicerAstro* (it starts in a Terminal
+window) and allow it in the same way; it then also opens from Applications. Or,
+in the Terminal:
+`xattr -dr com.apple.quarantine /Applications/SlicerAstro*.app` (if macOS
+answers "Operation not permitted", use the steps above).
 
 Virtual reality
 ---------------

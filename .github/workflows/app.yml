@@ -514,7 +514,7 @@ jobs:
       # SlicerAstro_TEST_TIMEOUT: the software OpenGL of the runners renders
       # 5-13 times slower than Mesa on Linux; a test of 10 min on the Intel
       # runner took 15 min on a slower one (run 50711116543)
-      EXTRA_CMAKE_ARGS: "-DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=14.0 -DCMAKE_OSX_ARCHITECTURES:STRING=${{ matrix.arch }} -DSlicerAstro_TEST_TIMEOUT:STRING=1800"
+      EXTRA_CMAKE_ARGS: "-DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=15.0 -DCMAKE_OSX_ARCHITECTURES:STRING=${{ matrix.arch }} -DSlicerAstro_TEST_TIMEOUT:STRING=1800"
     steps:
       # the end of the job (its timeout-minutes): the tests stop before it,
       # with time for their logs (test-app.sh)
