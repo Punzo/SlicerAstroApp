@@ -661,12 +661,13 @@ jobs:
         if: ${{ !cancelled() && env.RUN_TESTS == 'ON' && steps.build.outcome == 'success' }}
         # the software OpenGL of the runners renders 5-13 times slower than
         # Mesa on Linux (the GUI tests): more time than on Linux and Windows,
-        # within the job (test-app.sh stops at JOB_DEADLINE less 10 min)
-        timeout-minutes: 220
+        # within the job (test-app.sh stops at JOB_DEADLINE less 10 min). The
+        # Intel runners differ by up to 40 %: 150-225 min
+        timeout-minutes: 245
         env:
-          # ctest stops before the step limit (220): the logs, the timings and
+          # ctest stops before the step limit (245): the logs, the timings and
           # the summary are then written also when the tests do not finish
-          TEST_TIME_LIMIT: 210
+          TEST_TIME_LIMIT: 235
         run: .github/ci/test-app.sh "$WORK/app/build" "$WORK/tests"
 
       # the logs also when the test step was stopped (its time limit, the
