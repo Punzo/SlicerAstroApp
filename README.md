@@ -74,7 +74,7 @@ with a Meta Quest 3:
 | Linux, SteamVR | Tried briefly: neither the controllers nor hand tracking seemed to work |
 
 Other headsets and runtimes are untested. Setup and use:
-[Virtual reality](https://slicerastro.readthedocs.io/en/latest/user_guide/virtual_reality.html)
+[Virtual reality](https://www.davidepunzo.com/SlicerAstro/user_guide/virtual_reality.html)
 in the SlicerAstro documentation.
 
 <table>
@@ -87,11 +87,11 @@ in the SlicerAstro documentation.
 Documentation
 -------------
 
-- [SlicerAstro documentation](https://slicerastro.readthedocs.io): user
+- [SlicerAstro documentation](https://www.davidepunzo.com/SlicerAstro/): user
   guide of the extension and of the AstroWorkbench.
-- [The AstroWorkbench](https://slicerastro.readthedocs.io/en/latest/user_guide/workbench.html):
+- [The AstroWorkbench](https://www.davidepunzo.com/SlicerAstro/user_guide/workbench.html):
   the window part by part, with examples to follow on the sample data.
-- [Python scripting](https://slicerastro.readthedocs.io/en/latest/user_guide/scripting.html):
+- [Python scripting](https://www.davidepunzo.com/SlicerAstro/user_guide/scripting.html):
   run the modules, turn the 3D view and make movies from Python.
 - [BUILD.md](BUILD.md): building the application from source.
 
@@ -113,4 +113,4 @@ SlicerAstro is distributed under the BSD 3-Clause License, 3D Slicer under the
 3D Slicer license: see [LICENSE](LICENSE). The packages contain other software
 with its own licenses, among them 3DBarolo and FFTW (GPL-2) and the FFmpeg
 program (GPL-3): see
-[Licence](https://slicerastro.readthedocs.io/en/latest/about/license.html).
+[Licence](https://www.davidepunzo.com/SlicerAstro/about/license.html).
