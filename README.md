@@ -89,9 +89,8 @@ Documentation
 
 - [SlicerAstro documentation](https://slicerastro.readthedocs.io): user
   guide of the extension and of the AstroWorkbench.
-- [Tutorials](https://slicerastro.readthedocs.io/en/latest/tutorials/index.html):
-  step by step on the WEIN069 sample, from the first cube to the moment maps,
-  3DBarolo and virtual reality.
+- [The AstroWorkbench](https://slicerastro.readthedocs.io/en/latest/user_guide/workbench.html):
+  the window part by part, with examples to follow on the sample data.
 - [Python scripting](https://slicerastro.readthedocs.io/en/latest/user_guide/scripting.html):
   run the modules, turn the 3D view and make movies from Python.
 - [BUILD.md](BUILD.md): building the application from source.
