@@ -37,6 +37,8 @@ public:
   void init() override;
   /// Reimplemented for custom behavior
   void setupUi(QMainWindow* mainWindow) override;
+  /// The window opens maximized, unless the one of the last time is restored
+  void maximizeNewWindow();
 };
 
 #endif

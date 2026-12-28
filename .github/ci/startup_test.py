@@ -9,7 +9,8 @@ within STARTUP_SAMPLE_LIMIT seconds. The longest stall must stay under
 STARTUP_STALL_LIMIT seconds. Screenshots of the whole window, once open and
 with the sample shown, in STARTUP_OUT (startup.png, wein069.png). The
 launcher has no splash screen of its own: it can stay over the main window
-(Linux and Windows; no launcher on macOS).
+(Linux and Windows; no launcher on macOS). The window opens maximized (without
+a window manager, as with Xvfb: its state only).
 
 Prints STARTUP lines (the results, each stall of more than a second), then
 STARTUP PASSED or STARTUP FAILED: ...; exit code 0 or 1.
@@ -82,6 +83,15 @@ class StartupMonitor:
         else:
             self.failures.append(f"the splash screen of the launcher is enabled (launcherNoSplashScreen={disabled} in {path})")
 
+    def checkMaximized(self):
+        mainWindow = slicer.util.mainWindow()
+        available = mainWindow.screen().availableGeometry
+        text = f"window of {mainWindow.width}x{mainWindow.height} on {available.width()}x{available.height()} pixels"
+        if mainWindow.maximized or mainWindow.frameGeometry.width() >= available.width():
+            report(f"ok   {text}, maximized")
+        else:
+            self.failures.append(f"{text}: not maximized")
+
     def setPhase(self, phase):
         self.phase = phase
         self.phaseStart = time.monotonic()
@@ -115,6 +125,7 @@ class StartupMonitor:
         elif self.phase == "settle" or self.phase.startswith("page "):
             if now - self.phaseStart >= (SETTLE if self.phase == "settle" else PAGE_WAIT):
                 if self.phase == "settle":
+                    self.checkMaximized()
                     self.screenshot("startup.png")
                 self.nextPage()
         elif self.phase == "sample":
