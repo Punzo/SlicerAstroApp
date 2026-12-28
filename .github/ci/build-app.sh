@@ -147,8 +147,10 @@ start=$SECONDS
 # made again (up to 3 attempts, 2 min apart): it goes on where it stopped.
 # file(DOWNLOAD) of CMake tells the failures of curl by their status: [6;"Couldn't
 # resolve host name"] (the test data of Slicer, run 51130353226); 0 is a file
-# that came with another hash, not the network.
-network_error='unable to access|Failed to clone|Could not resolve host|Failed to connect to|Connection timed out|Connection reset|early EOF|RPC failed|returned error: 5[0-9][0-9]|error: downloading|status: \[[1-9][0-9]*;'
+# that came with another hash, not the network. The check of https of Slicer
+# (a small file of raw.githubusercontent.com) gives only their text ("HTTP
+# response code said error", run 52315584282): known by its place.
+network_error='SlicerCheckCMakeHTTPS\.cmake:[0-9]+|unable to access|Failed to clone|Could not resolve host|Failed to connect to|Connection timed out|Connection reset|early EOF|RPC failed|returned error: 5[0-9][0-9]|error: downloading|status: \[[1-9][0-9]*;'
 configureLog="$WORK/configure-attempt.log"
 for attempt in 1 2 3; do
   status=0
