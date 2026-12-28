@@ -44,7 +44,6 @@
 
 // STD includes
 #include <cstring>
-#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -68,29 +67,6 @@
 
 namespace
 {
-
-//----------------------------------------------------------------------------
-// A new-line character on the output of the process hides the splash screen
-// of the application launcher (as 3D Slicer does with its splash screen).
-// The Windows application is not a console application
-// (Slicer_BUILD_WIN32_CONSOLE OFF): 3D Slicer then disables the terminal
-// outputs and std::cout only goes to the error log, so the launcher kept its
-// splash screen until its time limit (3 min) or a click. There the new-line
-// character is written to the output handle itself (the pipe of the
-// launcher).
-void HideLauncherSplashScreen()
-{
-#if defined(_WIN32) && !defined(Slicer_BUILD_WIN32_CONSOLE)
-  HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
-  if (output != nullptr && output != INVALID_HANDLE_VALUE)
-    {
-    DWORD written = 0;
-    WriteFile(output, "\n", 1, &written, nullptr);
-    }
-#else
-  std::cout << std::endl;
-#endif
-}
 
 //----------------------------------------------------------------------------
 // Qt messages of no use to the users (Qt 6 on Wayland: the text input
@@ -345,7 +321,6 @@ int SlicerAppMain(int argc, char* argv[])
     splashScreen->show();
     splashScreen->setStep(qSlicerAstroAppSplashScreen::tr("Initializing"), 0.02);
     splashScreen->observe(app.moduleManager()->factoryManager());
-    HideLauncherSplashScreen();
     }
 
   QScopedPointer<SlicerMainWindowType> window;

@@ -90,7 +90,11 @@ set(APP_TARGET_LIBRARIES ${APPLIB_NAME})
 slicerMacroBuildApplication(
   NAME ${PROJECT_NAME}
   APPLICATION_NAME ${${PROJECT_NAME}_APPLICATION_NAME}
-  LAUNCHER_SPLASHSCREEN_FILE ${${PROJECT_NAME}_LAUNCHER_SPLASHSCREEN_FILE}
+  # The application shows its own splash screen (qSlicerAstroAppSplashScreen).
+  # The one of the launcher stayed over the main window for 3 minutes when the
+  # application wrote a message in its first second: the launcher then hides
+  # its splash screen while Qt is still showing it.
+  LAUNCHER_SPLASHSCREEN_ENABLED OFF
   APPLE_ICON_FILE ${${PROJECT_NAME}_APPLE_ICON_FILE}
   WIN_ICON_FILE ${${PROJECT_NAME}_WIN_ICON_FILE}
   LINUX_ICON_FILE ${${PROJECT_NAME}_LINUX_ICON_FILE}

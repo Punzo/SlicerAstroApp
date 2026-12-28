@@ -60,6 +60,9 @@ protected slots:
   void onModuleLoaded(const QString& moduleName);
 
 protected:
+  /// Shown at once: QSplashScreen waits one second, while it is shown, for a
+  /// window that is only mapped afterwards
+  bool event(QEvent* event) override;
   void drawContents(QPainter* painter) override;
 
 private:

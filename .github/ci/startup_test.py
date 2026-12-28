@@ -7,7 +7,9 @@ of the rail open as a user clicks them, and while the WEIN069 sample is
 downloaded and loaded from the Home page (as a click on its thumbnail),
 within STARTUP_SAMPLE_LIMIT seconds. The longest stall must stay under
 STARTUP_STALL_LIMIT seconds. Screenshots of the whole window, once open and
-with the sample shown, in STARTUP_OUT (startup.png, wein069.png).
+with the sample shown, in STARTUP_OUT (startup.png, wein069.png). The
+launcher has no splash screen of its own: it can stay over the main window
+(Linux and Windows; no launcher on macOS).
 
 Prints STARTUP lines (the results, each stall of more than a second), then
 STARTUP PASSED or STARTUP FAILED: ...; exit code 0 or 1.
@@ -18,7 +20,9 @@ STARTUP_SETTLE (default 20), STARTUP_PAGE_WAIT (default 3),
 STARTUP_SAMPLE_LIMIT (default 300), STARTUP_SAMPLE_SETTLE (default 10),
 STARTUP_OUT (the folder of the screenshots; none without it)."""
 
+import configparser
 import os
+import sys
 import time
 import traceback
 
@@ -55,6 +59,7 @@ class StartupMonitor:
         self.opened = None  # seconds from the launch to the open Workbench
         self.pages = list(PAGES)
         self.sampleResult = None  # (loaded, seconds) once the sample is loaded
+        self.checkLauncherSplashScreen()
         self.timer = qt.QTimer()
         self.timer.setInterval(TICK_MS)
         self.timer.connect("timeout()", self.tick)
@@ -63,6 +68,19 @@ class StartupMonitor:
 
     def sinceLaunch(self):
         return time.time() - T0
+
+    def checkLauncherSplashScreen(self):
+        if sys.platform == "darwin":
+            return
+        path = os.path.join(slicer.app.slicerHome, "bin", "SlicerAstroLauncherSettings.ini")
+        settings = configparser.ConfigParser(interpolation=None, strict=False)
+        settings.optionxform = str
+        settings.read(path, encoding="utf-8")
+        disabled = settings.get("General", "launcherNoSplashScreen", fallback="")
+        if disabled == "true":
+            report("ok   no splash screen of the launcher")
+        else:
+            self.failures.append(f"the splash screen of the launcher is enabled (launcherNoSplashScreen={disabled} in {path})")
 
     def setPhase(self, phase):
         self.phase = phase

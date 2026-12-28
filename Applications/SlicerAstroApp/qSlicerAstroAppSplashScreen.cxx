@@ -23,6 +23,7 @@
 #include <qSlicerModuleFactoryManager.h>
 
 // Qt includes
+#include <QEvent>
 #include <QFont>
 #include <QFontDatabase>
 #include <QGuiApplication>
@@ -154,6 +155,19 @@ void qSlicerAstroAppSplashScreen::onModuleLoaded(const QString& moduleName)
     return;
     }
   this->setStep(tr("Loading module %1").arg(moduleName), 0.35 + 0.60 * done);
+}
+
+//-----------------------------------------------------------------------------
+bool qSlicerAstroAppSplashScreen::event(QEvent* event)
+{
+  // Qt 6: QSplashScreen processes the events in its show event until its
+  // window is mapped, but the window is only mapped after this event: always
+  // the time limit of one second, at each start of the application.
+  if (event->type() == QEvent::Show)
+    {
+    return this->QWidget::event(event);
+    }
+  return this->Superclass::event(event);
 }
 
 //-----------------------------------------------------------------------------
